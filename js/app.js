@@ -11,6 +11,7 @@ const defaultState = {
 };
 
 const state = { ...defaultState };
+let secureSession = null;
 
 const ornamentColors = {
     red: ['#b84c42', '#d46a5e', '#8f3732'],
@@ -344,7 +345,49 @@ function resetTree() {
     showToast('Árbol restablecido', 'success');
 }
 
-function getGiftUrl() {
+function getTreePayload() {
+    const payload = {
+        ownerName: state.treeName.trim() || 'Tu nombre',
+        treeType: state.treeType,
+        treeColor: state.treeColor,
+        ornamentType: state.ornamentType,
+        ornamentColor: state.ornamentColor,
+        lights: state.lights,
+        topper: state.topper,
+        background: state.background,
+        snow: state.snow
+    };
+    if (secureSession?.publicEcdhKey) {
+        payload.publicEcdhKey = secureSession.publicEcdhKey;
+        payload.publicEcdsaKey = secureSession.publicEcdsaKey;
+    }
+    return payload;
+}
+
+function applyTreePayload(payload) {
+    state.treeName = String(payload.ownerName || 'Tu nombre').slice(0, 40);
+    const mappings = {
+        treeType: ['classic', 'slim', 'bushy'],
+        treeColor: treeColors,
+        ornamentType: ['balls', 'stars', 'mixed', 'none'],
+        ornamentColor: Object.keys(ornamentColors),
+        lights: ['warm', 'colored', 'white', 'none'],
+        topper: ['star', 'angel', 'none'],
+        background: ['paper', 'snow', 'night', 'none'],
+        snow: ['light', 'medium', 'heavy', 'none']
+    };
+    Object.entries(mappings).forEach(([key, allowedValues]) => {
+        if (allowedValues.includes(payload[key])) {
+            state[key] = payload[key];
+        }
+    });
+    updateUIFromState();
+    generateTree();
+    setBackground();
+    generateSnow();
+}
+
+function getLocalGiftUrl() {
     const giftUrl = new URL('gift.html', window.location.href);
     giftUrl.searchParams.set('tree', state.treeName.trim() || 'Tu nombre');
     giftUrl.searchParams.set('type', state.treeType);
@@ -355,6 +398,16 @@ function getGiftUrl() {
     giftUrl.searchParams.set('topper', state.topper);
     giftUrl.searchParams.set('background', state.background);
     giftUrl.searchParams.set('snow', state.snow);
+    return giftUrl;
+}
+
+function getGiftUrl() {
+    if (!secureSession?.id) {
+        return getLocalGiftUrl();
+    }
+    const giftUrl = new URL('gift.html', window.location.href);
+    giftUrl.searchParams.set('id', secureSession.id);
+    giftUrl.hash = `key=${secureSession.treeKeyEncoded}`;
     return giftUrl;
 }
 
@@ -382,6 +435,184 @@ function applySharedTree() {
     generateSnow();
 }
 
+function ensureSecureModules() {
+    if (!globalThis.AbetoCrypto || !globalThis.AbetoApi) {
+        throw new Error('Secure backend modules are not loaded');
+    }
+}
+
+async function createSecureSession() {
+    ensureSecureModules();
+    const created = await globalThis.AbetoCrypto.createSecureTree(getTreePayload());
+    const result = await globalThis.AbetoApi.createTree(created.record);
+    secureSession = {
+        id: created.id,
+        treeKey: created.treeKey,
+        treeKeyEncoded: created.treeKeyEncoded,
+        ecdhPrivateKey: created.ecdhPrivateKey,
+        ecdsaPrivateKey: created.ecdsaPrivateKey,
+        publicEcdhKey: created.record.publicEcdhKey,
+        publicEcdsaKey: created.record.publicEcdsaKey,
+        ownerToken: result.ownerToken
+    };
+    try {
+        sessionStorage.setItem('abeto-last-tree', created.id);
+    } catch (error) {
+    }
+    showOwnerRecovery(created.accessCode);
+    return secureSession;
+}
+
+async function updateSecureTree() {
+    if (!secureSession) {
+        return;
+    }
+    ensureSecureModules();
+    const encrypted = await globalThis.AbetoCrypto.encryptTreePayload(getTreePayload(), secureSession.treeKey);
+    await globalThis.AbetoApi.updateTree(secureSession.id, secureSession.ownerToken, {
+        treeCiphertext: encrypted.treeCiphertext,
+        treeIv: encrypted.treeIv
+    });
+}
+
+async function unlockOwnerTree() {
+    ensureSecureModules();
+    let treeId = secureSession?.id;
+    if (!treeId) {
+        try {
+            treeId = sessionStorage.getItem('abeto-last-tree');
+        } catch (error) {
+            treeId = null;
+        }
+    }
+    if (!treeId) {
+        treeId = window.prompt('ID del árbol');
+    }
+    if (!treeId) {
+        return null;
+    }
+    const accessCode = window.prompt('Introduce tu código de acceso secreto');
+    if (!accessCode) {
+        return null;
+    }
+    const record = await globalThis.AbetoApi.getTree(treeId);
+    const keys = await globalThis.AbetoCrypto.unwrapOwnerKeys({ accessCode, ...record });
+    const challenge = await globalThis.AbetoApi.createChallenge(treeId);
+    const signature = await globalThis.AbetoCrypto.signChallenge(keys.ecdsaPrivateKey, challenge.nonce);
+    const session = await globalThis.AbetoApi.verifyChallenge(treeId, {
+        challengeId: challenge.challengeId,
+        signature
+    });
+    secureSession = {
+        id: treeId,
+        treeKey: keys.treeKey,
+        treeKeyEncoded: keys.treeKeyEncoded,
+        ecdhPrivateKey: keys.ecdhPrivateKey,
+        ecdsaPrivateKey: keys.ecdsaPrivateKey,
+        publicEcdhKey: record.publicEcdhKey,
+        publicEcdsaKey: record.publicEcdsaKey,
+        ownerToken: session.token
+    };
+    const payload = await globalThis.AbetoCrypto.decryptTreePayload(record, keys.treeKey);
+    if (payload.publicEcdhKey !== record.publicEcdhKey || payload.publicEcdsaKey !== record.publicEcdsaKey) {
+        throw new Error('Owner key mismatch');
+    }
+    applyTreePayload(payload);
+    try {
+        sessionStorage.setItem('abeto-last-tree', treeId);
+    } catch (error) {
+    }
+    showToast('Acceso de propietario verificado', 'success');
+    return secureSession;
+}
+
+function showDialog(title, buildContent) {
+    const overlay = document.createElement('div');
+    overlay.className = 'owner-dialog';
+    const card = document.createElement('div');
+    card.className = 'owner-dialog-card';
+    const close = document.createElement('button');
+    close.className = 'owner-dialog-close';
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Cerrar');
+    close.textContent = '×';
+    const heading = document.createElement('h2');
+    heading.textContent = title;
+    card.append(close, heading);
+    buildContent(card);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    const closeDialog = () => overlay.remove();
+    close.addEventListener('click', closeDialog);
+    overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) {
+            closeDialog();
+        }
+    });
+}
+
+function showOwnerRecovery(accessCode) {
+    showDialog('Guarda tu código de acceso', (card) => {
+        const explanation = document.createElement('p');
+        explanation.textContent = 'No volveremos a mostrarlo. Guárdalo en un lugar seguro: sin este código no podrás recuperar el acceso de propietario.';
+        const label = document.createElement('label');
+        label.textContent = 'Código secreto';
+        const input = document.createElement('input');
+        input.className = 'owner-dialog-input';
+        input.readOnly = true;
+        input.value = accessCode;
+        const copy = document.createElement('button');
+        copy.className = 'btn btn-primary';
+        copy.type = 'button';
+        copy.textContent = 'Copiar código';
+        copy.addEventListener('click', () => copyTreeLink('Código copiado', accessCode));
+        card.append(explanation, label, input, copy);
+    });
+}
+
+function showGiftsDialog(gifts) {
+    showDialog('Regalos bajo tu árbol', (card) => {
+        if (!gifts.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Todavía no hay regalos cifrados.';
+            card.appendChild(empty);
+            return;
+        }
+        const list = document.createElement('div');
+        list.className = 'owner-gift-list';
+        gifts.forEach((gift) => {
+            const article = document.createElement('article');
+            const sender = document.createElement('strong');
+            sender.textContent = gift.senderName || 'Anónimo';
+            const message = document.createElement('p');
+            message.textContent = gift.message;
+            article.append(sender, message);
+            list.appendChild(article);
+        });
+        card.appendChild(list);
+    });
+}
+
+async function openOwnerGifts() {
+    try {
+        if (!secureSession) {
+            const unlocked = await unlockOwnerTree();
+            if (!unlocked) {
+                return;
+            }
+        }
+        const result = await globalThis.AbetoApi.listGifts(secureSession.id, secureSession.ownerToken);
+        const gifts = await Promise.all(result.gifts.map(async (gift) => ({
+            id: gift.id,
+            createdAt: gift.createdAt,
+            ...await globalThis.AbetoCrypto.decryptGift(gift, secureSession.ecdhPrivateKey)
+        })));
+        showGiftsDialog(gifts);
+    } catch (error) {
+        showToast(error.message || 'No se pudieron abrir los regalos', 'error');
+    }
+}
+
 async function copyTreeLink(message, url = window.location.href) {
     try {
         await navigator.clipboard.writeText(url);
@@ -391,9 +622,7 @@ async function copyTreeLink(message, url = window.location.href) {
     }
 }
 
-async function shareTree() {
-    const shareUrl = getGiftUrl().toString();
-
+async function presentShareUrl(shareUrl) {
     if (navigator.share) {
         try {
             await navigator.share({
@@ -409,6 +638,26 @@ async function shareTree() {
         }
     }
     await copyTreeLink('Enlace copiado. ¡Comparte tu árbol!', shareUrl);
+}
+
+async function shareTree() {
+    let shareUrl;
+    try {
+        if (!secureSession) {
+            await createSecureSession();
+        } else {
+            await updateSecureTree();
+        }
+        shareUrl = getGiftUrl().toString();
+    } catch (error) {
+        if (secureSession) {
+            showToast('No se pudo actualizar el árbol en D1; verifica tu acceso de propietario', 'error');
+            return;
+        }
+        showToast('No se pudo guardar en D1; se usará el modo local', 'error');
+        shareUrl = getLocalGiftUrl().toString();
+    }
+    await presentShareUrl(shareUrl);
 }
 
 function toggleFullscreen() {
@@ -441,15 +690,22 @@ function showToast(message, type = 'info') {
 }
 
 function init() {
-    generateTree();
-    setBackground();
-    generateSnow();
+    const secureGiftRequest = document.body.classList.contains('gift-page') &&
+        new URLSearchParams(window.location.search).has('id');
+    if (!secureGiftRequest) {
+        generateTree();
+        setBackground();
+        generateSnow();
+    }
     initializeControls();
 
     document.getElementById('randomizeBtn')?.addEventListener('click', randomizeTree);
     document.getElementById('resetBtn')?.addEventListener('click', resetTree);
     document.getElementById('downloadBtn')?.addEventListener('click', shareTree);
-    document.getElementById('accessBtn')?.addEventListener('click', () => copyTreeLink('Enlace guardado como acceso a tu árbol'));
+    document.getElementById('accessBtn')?.addEventListener('click', () => {
+        unlockOwnerTree().catch((error) => showToast(error.message || 'No se pudo verificar el código', 'error'));
+    });
+    document.getElementById('openGiftsBtn')?.addEventListener('click', openOwnerGifts);
     document.getElementById('fullscreenBtn')?.addEventListener('click', toggleFullscreen);
 }
 
