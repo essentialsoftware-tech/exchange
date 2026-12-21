@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f8f9f4">
-    <title>Abeto — Deja un regalo</title>
+    <title>Exchange (By Essential) — Deja un regalo</title>
     <meta name="description" content="Deja un mensaje navideño bajo un árbol digital.">
+    <meta name="application-name" content="Exchange (By Essential)">
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/pages.css">
     <link rel="stylesheet" href="css/material-expressive.css">
@@ -17,7 +18,7 @@
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <div class="app-container">
         <header class="app-header site-header">
-            <a class="brand" href="index.html" aria-label="Abeto, inicio">Abeto</a>
+            <a class="brand" href="index.html" aria-label="Exchange (By Essential), inicio">Exchange (By Essential)</a>
             <nav class="site-nav" aria-label="Navegación principal">
                 <a href="index.html">Inicio</a>
                 <a href="create.html">Crear</a>
@@ -36,7 +37,10 @@
                 <section class="gift-preview" aria-label="Árbol que recibe el regalo">
                     <div class="scene gift-scene" id="scene" data-background="paper">
                         <p class="gift-scene-caption">Para el árbol de <em id="giftTreeName">Tu nombre</em></p>
-                        <div class="tree-container" id="treeContainer" aria-label="Árbol de Navidad que recibe el regalo"></div>
+                        <div class="tree-container" id="treeContainer" aria-label="Árbol de Navidad 3D que recibe el regalo"></div>
+                        <div class="gift-container" id="giftContainer" aria-label="Regalos 3D bajo el árbol">
+                            <p class="gift-3d-fallback">Tus regalos 3D aparecerán aquí.</p>
+                        </div>
                     </div>
                 </section>
 
@@ -70,7 +74,7 @@
         </main>
 
         <footer class="app-footer site-footer">
-            <span>Abeto · Un mensaje puede cambiarlo todo</span>
+            <span>Exchange (By Essential) · Un mensaje puede cambiarlo todo</span>
             <nav aria-label="Enlaces del pie">
                 <a href="index.html">Inicio</a>
                 <a href="create.html">Crear</a>
@@ -79,6 +83,8 @@
     </div>
 
     <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/scene3d.js"></script>
     <script src="js/app.js"></script>
     <script src="js/gift.js"></script>
 </body>
