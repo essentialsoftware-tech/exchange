@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abeto — Deja un regalo</title>
+    <meta name="description" content="Deja un mensaje navideño bajo un árbol digital.">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/pages.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="gift-page">
+    <div class="app-container">
+        <header class="app-header site-header">
+            <a class="brand" href="index.html" aria-label="Abeto, inicio">Abeto</a>
+            <nav class="site-nav" aria-label="Navegación principal">
+                <a href="index.html">Inicio</a>
+                <a href="create.html">Crear un árbol</a>
+            </nav>
+        </header>
+
+        <main class="gift-main">
+            <section class="gift-intro">
+                <p class="eyebrow">Un mensaje para ti</p>
+                <h1>Deja un regalo<br><em>bajo el árbol</em></h1>
+                <p>Escribe una dedicatoria navideña y déjala guardada para ese día especial.</p>
+            </section>
+
+            <div class="gift-layout">
+                <section class="gift-preview" aria-label="Árbol que recibe el regalo">
+                    <div class="scene gift-scene" id="scene" data-background="paper">
+                        <p class="gift-scene-caption">Para el árbol de <em id="giftTreeName">Tu nombre</em></p>
+                        <div class="tree-container" id="treeContainer" aria-label="Árbol de Navidad que recibe el regalo"></div>
+                    </div>
+                </section>
+
+                <section class="gift-panel" aria-label="Formulario de regalo">
+                    <div class="panel-heading">
+                        <p class="eyebrow">Tu dedicatoria</p>
+                        <h2 class="panel-title">Déjala con cariño</h2>
+                    </div>
+
+                    <form class="gift-form" id="giftForm">
+                        <div class="form-group">
+                            <label for="giftName">Tu nombre</label>
+                            <input id="giftName" name="name" type="text" maxlength="40" placeholder="¿Cómo te llamas?" required autocomplete="name">
+                        </div>
+                        <div class="form-group">
+                            <label for="giftMessage">Tu mensaje</label>
+                            <textarea id="giftMessage" name="message" maxlength="500" placeholder="Escribe un mensaje navideño..." required></textarea>
+                            <div class="form-meta">
+                                <span>Se guardará bajo el árbol</span>
+                                <span id="messageCount">0 / 500</span>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary gift-submit" type="submit">Dejar mi regalo <span aria-hidden="true">→</span></button>
+                    </form>
+
+                    <div class="gift-confirmation hidden" id="giftConfirmation" role="status"></div>
+                    <p class="gift-local-note">Esta versión guarda los regalos localmente en tu navegador.</p>
+                    <a class="text-button gift-create-link" href="create.html">¿Quieres crear el tuyo? Crea tu árbol</a>
+                </section>
+            </div>
+        </main>
+
+        <footer class="app-footer site-footer">
+            <span>Abeto · Un mensaje puede cambiarlo todo</span>
+            <nav aria-label="Enlaces del pie">
+                <a href="index.html">Inicio</a>
+                <a href="create.html">Crear</a>
+            </nav>
+        </footer>
+    </div>
+
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+    <script src="js/app.js"></script>
+    <script src="js/gift.js"></script>
+</body>
+</html>

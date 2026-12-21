@@ -16,6 +16,15 @@ An alternative to [abeto.app](https://abeto.app) to create digital Christmas tre
 - Randomize, reset, and fullscreen controls
 - Responsive layout for desktop, tablet, and mobile
 
+## Pages
+
+- `index.html`: landing page with links to create a tree or leave a gift
+- `create.html`: tree editor and sharing action
+- `gift.html`: gift form with a tree name from the shared URL and local browser storage
+
+The sharing action on `create.html` copies a link to `gift.html` with the current tree name and design.
+Gift messages in this static version are stored in the visitor's browser with `localStorage`; no backend is required.
+
 ## Getting started
 
 Open `index.html` in your browser. No build step or dependencies are required.

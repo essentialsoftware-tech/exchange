@@ -3,153 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Abeto — Crea tu árbol de Navidad</title>
-    <meta name="description" content="Crea, personaliza y comparte tu árbol de Navidad digital.">
+    <title>Abeto — Un árbol para llenar de mensajes</title>
+    <meta name="description" content="Crea tu árbol de Navidad digital, compártelo y recibe regalos con mensajes.">
     <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/pages.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="landing-page">
     <div class="app-container">
-        <header class="app-header">
-            <a class="brand" href="./" aria-label="Abeto, inicio">Abeto</a>
-            <p class="header-meta"><span class="status-dot"></span> Tu árbol, a tu manera</p>
+        <header class="app-header site-header">
+            <a class="brand" href="index.html" aria-label="Abeto, inicio">Abeto</a>
+            <nav class="site-nav" aria-label="Navegación principal">
+                <a href="create.html">Crear un árbol</a>
+                <a href="gift.html">Dejar un regalo</a>
+            </nav>
         </header>
 
-        <main class="app-main">
-            <section class="preview-section" aria-label="Vista previa del árbol">
-                <div class="scene" id="scene" data-background="paper">
-                    <div class="scene-copy">
-                        <p class="eyebrow">Tu árbol navideño</p>
-                        <h2 class="scene-title">El árbol de<br><em id="treeNameDisplay">Tu nombre</em></h2>
-                        <p class="scene-date">Creado con cariño en diciembre</p>
+        <main class="landing-main">
+            <section class="landing-hero">
+                <div class="landing-copy">
+                    <p class="eyebrow">Navidad, compartida</p>
+                    <h1>Un árbol para<br><em>llenar de mensajes</em></h1>
+                    <p class="landing-lead">Crea tu árbol de Navidad digital, compártelo con tus seres queridos y recibe regalitos que se abren en diciembre.</p>
+                    <div class="landing-actions">
+                        <a class="btn btn-primary" href="create.html">Crear mi árbol <span aria-hidden="true">→</span></a>
+                        <a class="btn btn-secondary" href="gift.html">Dejar un regalo</a>
                     </div>
-
-                    <div class="tree-container" id="treeContainer" aria-label="Árbol de Navidad personalizado"></div>
-
-                    <div class="scene-footer">
-                        <div class="gift-info">
-                            <p>0 regalos bajo el árbol</p>
-                            <p>Comparte tu enlace para que te dejen regalos con mensajes.</p>
-                        </div>
-                        <div class="scene-actions">
-                            <button class="btn btn-primary" id="downloadBtn" type="button">
-                                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m0 0 4-4m-4 4L6 8M3 13v4h14v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                Compartir mi árbol
-                            </button>
-                            <button class="text-button" id="accessBtn" type="button">Mi código de acceso</button>
-                        </div>
-                    </div>
+                    <p class="landing-note">Sin registro. Solo tú y tus mensajes.</p>
                 </div>
 
-                <div class="quick-actions" aria-label="Acciones rápidas">
-                    <button class="btn btn-icon" id="randomizeBtn" type="button" title="Aleatorizar árbol" aria-label="Aleatorizar árbol">↻</button>
-                    <button class="btn btn-icon" id="resetBtn" type="button" title="Restablecer árbol" aria-label="Restablecer árbol">↺</button>
-                    <button class="btn btn-icon" id="fullscreenBtn" type="button" title="Pantalla completa" aria-label="Pantalla completa">⛶</button>
+                <div class="landing-visual">
+                    <div class="scene landing-scene" id="scene" data-background="paper">
+                        <p class="landing-scene-label">El árbol de <em>todos</em></p>
+                        <div class="tree-container" id="treeContainer" aria-label="Árbol de Navidad de ejemplo"></div>
+                    </div>
                 </div>
             </section>
 
-            <aside class="controls-section" aria-label="Personalización">
-                <div class="controls-panel">
-                    <div class="panel-heading">
-                        <p class="eyebrow">Personaliza</p>
-                        <h2 class="panel-title">Hazlo tuyo</h2>
-                    </div>
+            <section class="landing-steps" aria-label="Cómo funciona Abeto">
+                <article>
+                    <span class="step-number">01</span>
+                    <h2>Crea</h2>
+                    <p>Elige el color, las luces y los ornamentos de tu árbol.</p>
+                </article>
+                <article>
+                    <span class="step-number">02</span>
+                    <h2>Comparte</h2>
+                    <p>Envía tu enlace y deja que tus amigos te dejen mensajes.</p>
+                </article>
+                <article>
+                    <span class="step-number">03</span>
+                    <h2>Descubre</h2>
+                    <p>Abre los regalos bajo tu árbol el 25 de diciembre.</p>
+                </article>
+            </section>
 
-                    <div class="control-group">
-                        <label class="control-label" for="treeName">Nombre del árbol</label>
-                        <input class="text-input" id="treeName" type="text" value="Tu nombre" maxlength="40" autocomplete="off">
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Tipo de árbol</span>
-                        <div class="button-group" id="treeTypeGroup">
-                            <button class="btn btn-option active" data-value="classic" type="button">Clásico</button>
-                            <button class="btn btn-option" data-value="slim" type="button">Esbelto</button>
-                            <button class="btn btn-option" data-value="bushy" type="button">Frondoso</button>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Color del árbol</span>
-                        <div class="color-options" id="treeColorGroup">
-                            <button class="color-btn active" data-value="#7a4540" style="background: #7a4540" type="button" title="Granate"></button>
-                            <button class="color-btn" data-value="#2f5b45" style="background: #2f5b45" type="button" title="Verde bosque"></button>
-                            <button class="color-btn" data-value="#1f4538" style="background: #1f4538" type="button" title="Verde noche"></button>
-                            <button class="color-btn" data-value="#496b4f" style="background: #496b4f" type="button" title="Verde salvia"></button>
-                            <button class="color-btn" data-value="#334b63" style="background: #334b63" type="button" title="Azul"></button>
-                            <button class="color-btn" data-value="#6b4c71" style="background: #6b4c71" type="button" title="Ciruela"></button>
-                            <button class="color-btn" data-value="#a06a3f" style="background: #a06a3f" type="button" title="Cobre"></button>
-                            <button class="color-btn" data-value="#303630" style="background: #303630" type="button" title="Carbón"></button>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Ornamentos</span>
-                        <div class="button-group" id="ornamentGroup">
-                            <button class="btn btn-option" data-value="balls" type="button">Bolas</button>
-                            <button class="btn btn-option" data-value="stars" type="button">Estrellas</button>
-                            <button class="btn btn-option active" data-value="mixed" type="button">Mixto</button>
-                            <button class="btn btn-option" data-value="none" type="button">Ninguno</button>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Color de ornamentos</span>
-                        <div class="color-options" id="ornamentColorGroup">
-                            <button class="color-btn" data-value="red" style="background: #b84c42" type="button" title="Rojo"></button>
-                            <button class="color-btn" data-value="gold" style="background: #c49a45" type="button" title="Oro"></button>
-                            <button class="color-btn" data-value="silver" style="background: #b9bdb7" type="button" title="Plateado"></button>
-                            <button class="color-btn active" data-value="multi" style="background: linear-gradient(135deg, #b84c42 25%, #c49a45 25% 50%, #4b8cce 50% 75%, #f7f4e8 75%)" type="button" title="Multicolor"></button>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Luces</span>
-                        <div class="button-group" id="lightsGroup">
-                            <button class="btn btn-option active" data-value="warm" type="button">Cálidas</button>
-                            <button class="btn btn-option" data-value="colored" type="button">Colores</button>
-                            <button class="btn btn-option" data-value="white" type="button">Blancas</button>
-                            <button class="btn btn-option" data-value="none" type="button">Ninguna</button>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Remate</span>
-                        <div class="button-group" id="topperGroup">
-                            <button class="btn btn-option active" data-value="star" type="button">Estrella</button>
-                            <button class="btn btn-option" data-value="angel" type="button">Ángel</button>
-                            <button class="btn btn-option" data-value="none" type="button">Ninguno</button>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Fondo</span>
-                        <div class="button-group" id="backgroundGroup">
-                            <button class="btn btn-option active" data-value="paper" type="button">Marfil</button>
-                            <button class="btn btn-option" data-value="snow" type="button">Nieve</button>
-                            <button class="btn btn-option" data-value="night" type="button">Noche</button>
-                            <button class="btn btn-option" data-value="none" type="button">Transparente</button>
-                        </div>
-                    </div>
-
-                    <div class="control-group">
-                        <span class="control-label">Nieve</span>
-                        <div class="button-group" id="snowGroup">
-                            <button class="btn btn-option" data-value="light" type="button">Ligera</button>
-                            <button class="btn btn-option" data-value="medium" type="button">Media</button>
-                            <button class="btn btn-option" data-value="heavy" type="button">Intensa</button>
-                            <button class="btn btn-option active" data-value="none" type="button">Ninguna</button>
-                        </div>
-                    </div>
-                </div>
-            </aside>
+            <section class="landing-cta">
+                <p class="eyebrow">Tu árbol te espera</p>
+                <h2>Haz que esta Navidad<br><em>se comparta.</em></h2>
+                <a class="btn btn-primary" href="create.html">Empezar mi árbol <span aria-hidden="true">→</span></a>
+            </section>
         </main>
 
-        <footer class="app-footer">
-            <span>Crea · Personaliza · Comparte</span>
-            <span>Hecho para la Navidad</span>
+        <footer class="app-footer site-footer">
+            <span>Abeto · Árboles de Navidad digitales</span>
+            <nav aria-label="Enlaces del pie">
+                <a href="create.html">Crear</a>
+                <a href="gift.html">Regalos</a>
+            </nav>
         </footer>
     </div>
 

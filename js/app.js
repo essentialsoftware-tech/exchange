@@ -344,9 +344,47 @@ function resetTree() {
     showToast('Árbol restablecido', 'success');
 }
 
-async function copyTreeLink(message) {
+function getGiftUrl() {
+    const giftUrl = new URL('gift.html', window.location.href);
+    giftUrl.searchParams.set('tree', state.treeName.trim() || 'Tu nombre');
+    giftUrl.searchParams.set('type', state.treeType);
+    giftUrl.searchParams.set('color', state.treeColor);
+    giftUrl.searchParams.set('ornaments', state.ornamentType);
+    giftUrl.searchParams.set('ornamentColor', state.ornamentColor);
+    giftUrl.searchParams.set('lights', state.lights);
+    giftUrl.searchParams.set('topper', state.topper);
+    giftUrl.searchParams.set('background', state.background);
+    giftUrl.searchParams.set('snow', state.snow);
+    return giftUrl;
+}
+
+function applySharedTree() {
+    const params = new URLSearchParams(window.location.search);
+    const mappings = {
+        type: ['treeType', ['classic', 'slim', 'bushy']],
+        color: ['treeColor', treeColors],
+        ornaments: ['ornamentType', ['balls', 'stars', 'mixed', 'none']],
+        ornamentColor: ['ornamentColor', Object.keys(ornamentColors)],
+        lights: ['lights', ['warm', 'colored', 'white', 'none']],
+        topper: ['topper', ['star', 'angel', 'none']],
+        background: ['background', ['paper', 'snow', 'night', 'none']],
+        snow: ['snow', ['light', 'medium', 'heavy', 'none']]
+    };
+
+    Object.entries(mappings).forEach(([parameter, [key, allowedValues]]) => {
+        const value = params.get(parameter);
+        if (allowedValues.includes(value)) {
+            state[key] = value;
+        }
+    });
+    generateTree();
+    setBackground();
+    generateSnow();
+}
+
+async function copyTreeLink(message, url = window.location.href) {
     try {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(url);
         showToast(message, 'success');
     } catch (error) {
         showToast('Tu árbol está listo para compartir', 'info');
@@ -354,12 +392,14 @@ async function copyTreeLink(message) {
 }
 
 async function shareTree() {
+    const shareUrl = getGiftUrl().toString();
+
     if (navigator.share) {
         try {
             await navigator.share({
                 title: 'Mi árbol de Navidad',
                 text: 'Mira el árbol de Navidad que he creado',
-                url: window.location.href
+                url: shareUrl
             });
             return;
         } catch (error) {
@@ -368,7 +408,7 @@ async function shareTree() {
             }
         }
     }
-    await copyTreeLink('Enlace copiado. ¡Comparte tu árbol!');
+    await copyTreeLink('Enlace copiado. ¡Comparte tu árbol!', shareUrl);
 }
 
 function toggleFullscreen() {
