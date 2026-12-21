@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Árbol Navideño Digital - Crea tu Árbol Perfecto</title>
+    <meta name="description" content="Crea y personaliza tu árbol de Navidad digital. Elige ornamentos, luces, colores y más.">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Mountains+of+Christmas:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1 class="app-title">
+                    <span class="title-icon">🎄</span>
+                    Árbol Navideño Digital
+                </h1>
+                <p class="app-subtitle">Crea tu árbol perfecto en segundos</p>
+            </div>
+            <button class="btn btn-primary btn-download" id="downloadBtn">
+                <span>📥</span> Descargar
+            </button>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Tree Preview Section -->
+            <section class="preview-section">
+                <div class="preview-container">
+                    <div class="scene" id="scene">
+                        <!-- Snow ground -->
+                        <div class="snow-ground"></div>
+                        
+                        <!-- Tree will be rendered here by JavaScript -->
+                        <div class="tree-container" id="treeContainer">
+                            <!-- Tree layers will be generated dynamically -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick actions -->
+                <div class="quick-actions">
+                    <button class="btn btn-icon" id="randomizeBtn" title="Aleatorio">
+                        <span>🎲</span>
+                    </button>
+                    <button class="btn btn-icon" id="resetBtn" title="Reset">
+                        <span>🔄</span>
+                    </button>
+                    <button class="btn btn-icon" id="fullscreenBtn" title="Pantalla completa">
+                        <span>⛶</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Controls Section -->
+            <section class="controls-section">
+                <div class="controls-panel">
+                    <h2 class="panel-title">Personaliza tu árbol</h2>
+
+                    <!-- Tree Type -->
+                    <div class="control-group">
+                        <label class="control-label">Tipo de árbol</label>
+                        <div class="button-group" id="treeTypeGroup">
+                            <button class="btn btn-option active" data-value="classic">Clásico</button>
+                            <button class="btn btn-option" data-value="slim">Esbelto</button>
+                            <button class="btn btn-option" data-value="bushy">Frondoso</button>
+                        </div>
+                    </div>
+
+                    <!-- Tree Color -->
+                    <div class="control-group">
+                        <label class="control-label">Color del árbol</label>
+                        <div class="color-options" id="treeColorGroup">
+                            <button class="color-btn active" data-value="#2d5a3d" style="background: #2d5a3d" title="Verde clásico"></button>
+                            <button class="color-btn" data-value="#1e4d2b" style="background: #1e4d2b" title="Verde oscuro"></button>
+                            <button class="color-btn" data-value="#3d7a4f" style="background: #3d7a4f" title="Verde claro"></button>
+                            <button class="color-btn" data-value="#4a9d5f" style="background: #4a9d5f" title="Verde menta"></button>
+                            <button class="color-btn" data-value="#2c3e50" style="background: #2c3e50" title="Azul noche"></button>
+                        </div>
+                    </div>
+
+                    <!-- Ornaments -->
+                    <div class="control-group">
+                        <label class="control-label">Ornamentos</label>
+                        <div class="button-group" id="ornamentGroup">
+                            <button class="btn btn-option active" data-value="balls">Bolas</button>
+                            <button class="btn btn-option" data-value="stars">Estrellas</button>
+                            <button class="btn btn-option" data-value="mixed">Mixto</button>
+                            <button class="btn btn-option" data-value="none">Sin ornamentos</button>
+                        </div>
+                    </div>
+
+                    <!-- Ornament Colors -->
+                    <div class="control-group">
+                        <label class="control-label">Color de ornamentos</label>
+                        <div class="color-options" id="ornamentColorGroup">
+                            <button class="color-btn active" data-value="red" style="background: linear-gradient(45deg, #e74c3c, #c0392b)" title="Rojo"></button>
+                            <button class="color-btn" data-value="gold" style="background: linear-gradient(45deg, #f1c40f, #f39c12)" title="Oro"></button>
+                            <button class="color-btn" data-value="silver" style="background: linear-gradient(45deg, #bdc3c7, #95a5a6)" title="Plateado"></button>
+                            <button class="color-btn" data-value="multi" style="background: linear-gradient(45deg, #e74c3c, #f1c40f, #3498db, #2ecc71)" title="Multicolor"></button>
+                        </div>
+                    </div>
+
+                    <!-- Lights -->
+                    <div class="control-group">
+                        <label class="control-label">Luces</label>
+                        <div class="button-group" id="lightsGroup">
+                            <button class="btn btn-option active" data-value="warm">Cálidas</button>
+                            <button class="btn btn-option" data-value="colored">Colores</button>
+                            <button class="btn btn-option" data-value="white">Blancas</button>
+                            <button class="btn btn-option" data-value="none">Sin luces</button>
+                        </div>
+                    </div>
+
+                    <!-- Tree Topper -->
+                    <div class="control-group">
+                        <label class="control-label">Remate del árbol</label>
+                        <div class="button-group" id="topperGroup">
+                            <button class="btn btn-option active" data-value="star">Estrella</button>
+                            <button class="btn btn-option" data-value="angel">Ángel</button>
+                            <button class="btn btn-option" data-value="none">Ninguno</button>
+                        </div>
+                    </div>
+
+                    <!-- Background -->
+                    <div class="control-group">
+                        <label class="control-label">Fondo</label>
+                        <div class="button-group" id="backgroundGroup">
+                            <button class="btn btn-option active" data-value="night">Noche estrellada</button>
+                            <button class="btn btn-option" data-value="snow">Nieve</button>
+                            <button class="btn btn-option" data-value="room">Interior</button>
+                            <button class="btn btn-option" data-value="none">Transparente</button>
+                        </div>
+                    </div>
+
+                    <!-- Snowfall -->
+                    <div class="control-group">
+                        <label class="control-label">Nieve</label>
+                        <div class="button-group" id="snowGroup">
+                            <button class="btn btn-option active" data-value="light">Ligera</button>
+                            <button class="btn btn-option" data-value="medium">Media</button>
+                            <button class="btn btn-option" data-value="heavy">Intensa</button>
+                            <button class="btn btn-option" data-value="none">Sin nieve</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Hecho con ❤️ para la temporada navideña</p>
+        </footer>
+    </div>
+
+    <!-- Toast notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
