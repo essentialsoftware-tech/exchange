@@ -20,7 +20,8 @@ Esta iteración es una **demo estática sin backend**: no incluye base de datos,
 
 ## Experiencia de usuario
 
-- Diseño minimalista inspirada en Abeto: fondo marfil, tipografía serif y árbol SVG sobre una plataforma circular.
+- Sistema visual **Material 3 Expressive** con tokens tonales, chips, tarjetas redondeadas y motion spring.
+- Tipografía **Xmind** de Google Fonts en toda la interfaz.
 - Tres tipos de árbol, ocho colores, ornamentos, luces, remates, fondos y nieve.
 - Diseño responsive para escritorio, tablet y móvil.
 - Navegación consistente entre las tres páginas y enlace para saltar al contenido.
@@ -49,6 +50,7 @@ create.html         Editor del árbol
 gift.html           Formulario de regalos
 css/styles.css      Estilo base y editor
 css/pages.css       Landing, regalos y mejoras de UI
+css/material-expressive.css  Tokens y componentes Material 3 Expressive
 js/app.js           Renderizado del árbol y controles
 js/gift.js          Guardado local de regalos
 ```
@@ -71,7 +73,7 @@ js/gift.js          Guardado local de regalos
 - HTML5 y CSS3
 - JavaScript vanilla
 - SVG generado en el navegador
-- Google Fonts: Cormorant Garamond e Inter
+- Google Fonts: Xmind
 - `localStorage` para la demo de regalos
 
 ## Verificación
