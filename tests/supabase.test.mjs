@@ -128,7 +128,7 @@ assert(!JSON.stringify(tables.trees[0]).includes(payload.ownerName));
 assert(!JSON.stringify(tables.trees[0]).includes(created.accessCode));
 
 const gift = await cryptoApi.encryptGift(
-    { senderName: 'Mario', message: 'Feliz Navidad' },
+    { senderName: 'Mario', message: 'Feliz Navidad', color: 'blue', ribbonColor: 'red', size: 'large' },
     created.record.publicEcdhKey
 );
 const giftResponse = await call('/gifts', 'POST', { treeId: created.id, ...gift });
@@ -148,6 +148,9 @@ const unwrapped = await cryptoApi.unwrapOwnerKeys({ accessCode: created.accessCo
 const decryptedGift = await cryptoApi.decryptGift(giftsResponse.data.gifts[0], unwrapped.ecdhPrivateKey);
 assert.strictEqual(decryptedGift.senderName, 'Mario');
 assert.strictEqual(decryptedGift.message, 'Feliz Navidad');
+assert.strictEqual(decryptedGift.color, 'blue');
+assert.strictEqual(decryptedGift.ribbonColor, 'red');
+assert.strictEqual(decryptedGift.size, 'large');
 
 const challengeResponse = await call(`/trees/${created.id}/challenge`, 'POST', {});
 assert.strictEqual(challengeResponse.status, 201);

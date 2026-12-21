@@ -6,6 +6,9 @@
 
     const nameInput = document.getElementById('giftName');
     const messageInput = document.getElementById('giftMessage');
+    const colorInput = document.getElementById('giftColor');
+    const ribbonInput = document.getElementById('giftRibbon');
+    const sizeInput = document.getElementById('giftSize');
     const messageCount = document.getElementById('messageCount');
     const confirmation = document.getElementById('giftConfirmation');
     const treeNameElement = document.getElementById('giftTreeName');
@@ -15,7 +18,7 @@
     const storageKey = 'abeto-gifts';
     let secureGift = null;
     let secureInitializationError = null;
-    let secureGiftCount = 0;
+    let secureGiftStyles = [];
 
     treeNameElement.textContent = localTreeName;
 
@@ -34,14 +37,26 @@
         }
     }
 
+    function getGiftStyle() {
+        const style = {
+            color: colorInput?.value || 'red',
+            ribbonColor: ribbonInput?.value || 'gold',
+            size: sizeInput?.value || 'medium'
+        };
+        return globalThis.ExchangeGiftStyle?.normalize?.(style) || {
+            color: 'red',
+            ribbonColor: 'gold',
+            size: 'medium'
+        };
+    }
+
     function renderGiftModels() {
         const container = document.getElementById('giftContainer');
         if (!container || !globalThis.ExchangeScene3D) {
             return;
         }
         if (params.get('id')) {
-            const gifts = Array.from({ length: secureGiftCount }, () => ({}));
-            globalThis.ExchangeScene3D.renderGifts(gifts, container);
+            globalThis.ExchangeScene3D.renderGifts(secureGiftStyles, container);
             return;
         }
         const gifts = getLocalGifts().filter((gift) => gift.tree === localTreeName);
@@ -93,6 +108,7 @@
         event.preventDefault();
         const name = nameInput.value.trim();
         const message = messageInput.value.trim();
+        const style = getGiftStyle();
 
         if (!name || !message) {
             setConfirmation('Escribe tu nombre y un mensaje para continuar.', 'error');
@@ -112,14 +128,14 @@
         try {
             if (secureGift) {
                 const encrypted = await globalThis.ExchangeCrypto.encryptGift(
-                    { senderName: name, message },
+                    { senderName: name, message, ...style },
                     secureGift.recipientPublicKey
                 );
                 await globalThis.ExchangeApi.createGift({
                     treeId: secureGift.treeId,
                     ...encrypted
                 });
-                secureGiftCount += 1;
+                secureGiftStyles.push(style);
                 renderGiftModels();
                 setConfirmation(`Gracias, ${name}. Tu regalo fue cifrado y guardado bajo el árbol de ${secureGift.payload.ownerName}.`, 'success');
             } else {
@@ -128,6 +144,7 @@
                     tree: localTreeName,
                     name,
                     message,
+                    ...style,
                     createdAt: new Date().toISOString()
                 };
                 const gifts = getLocalGifts();

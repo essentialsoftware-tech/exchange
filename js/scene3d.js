@@ -301,11 +301,14 @@
         }
     }
 
-    function addGift(group, index) {
+    function addGift(group, index, config = {}) {
         const palette = ['#b84c42', '#4f6f52', '#4b8cce', '#c49a45', '#7a4b62'];
-        const color = palette[index % palette.length];
-        const ribbonColor = index % 2 === 0 ? '#ffdf9b' : '#f8f9f4';
-        const size = .65 + (index % 3) * .12;
+        const style = root.ExchangeGiftStyle?.resolve?.(config, index) || {
+            color: palette[index % palette.length],
+            ribbonColor: index % 2 === 0 ? '#ffdf9b' : '#f8f9f4',
+            size: .65 + (index % 3) * .12
+        };
+        const { color, ribbonColor, size } = style;
         const gift = new THREE.Group();
         gift.position.set((index % 3 - 1) * 1.05, -1.75 + size / 2, (Math.floor(index / 3) - .5) * .9);
         gift.rotation.y = index * .35;
@@ -341,7 +344,7 @@
             instance.autoRotate = true;
             addPlatform(instance.root);
             const items = Array.isArray(gifts) && gifts.length ? gifts.slice(0, 6) : [null];
-            items.forEach((gift, index) => addGift(instance.root, index));
+            items.forEach((gift, index) => addGift(instance.root, index, gift));
             frameCamera(instance);
             container.dataset.empty = String(!gifts || !gifts.length);
             return true;

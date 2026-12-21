@@ -360,7 +360,8 @@ body {
 }
 
 .form-group input,
-.form-group textarea {
+.form-group textarea,
+.form-group select {
     padding: 14px 16px;
     border: 1px solid var(--outline-variant);
     border-radius: 16px;
@@ -369,8 +370,14 @@ body {
 }
 
 .form-group input:focus,
-.form-group textarea:focus {
+.form-group textarea:focus,
+.form-group select:focus {
     border-color: var(--primary);
+}
+
+.form-group select {
+    font-family: var(--sans);
+    font-size: 13px;
 }
 
 .form-group input::placeholder,
@@ -392,6 +399,20 @@ body {
 
 .gift-local-note {
     color: var(--on-surface-variant);
+}
+
+.gift-style-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.gift-style-grid .form-group {
+    min-width: 0;
+}
+
+.gift-size-option {
+    grid-column: 1 / -1;
 }
 
 .app-footer {
@@ -663,5 +684,13 @@ body {
 @media (max-width: 600px) {
     .owner-dialog-card {
         padding: 24px;
+    }
+
+    .gift-style-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .gift-size-option {
+        grid-column: auto;
     }
 }
