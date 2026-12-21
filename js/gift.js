@@ -15,6 +15,7 @@
     const storageKey = 'abeto-gifts';
     let secureGift = null;
     let secureInitializationError = null;
+    let secureGiftCount = 0;
 
     treeNameElement.textContent = localTreeName;
 
@@ -35,7 +36,12 @@
 
     function renderGiftModels() {
         const container = document.getElementById('giftContainer');
-        if (params.get('id') || !container || !globalThis.ExchangeScene3D) {
+        if (!container || !globalThis.ExchangeScene3D) {
+            return;
+        }
+        if (params.get('id')) {
+            const gifts = Array.from({ length: secureGiftCount }, () => ({}));
+            globalThis.ExchangeScene3D.renderGifts(gifts, container);
             return;
         }
         const gifts = getLocalGifts().filter((gift) => gift.tree === localTreeName);
@@ -113,6 +119,8 @@
                     treeId: secureGift.treeId,
                     ...encrypted
                 });
+                secureGiftCount += 1;
+                renderGiftModels();
                 setConfirmation(`Gracias, ${name}. Tu regalo fue cifrado y guardado bajo el árbol de ${secureGift.payload.ownerName}.`, 'success');
             } else {
                 const gift = {
