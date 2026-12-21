@@ -10,10 +10,13 @@
     const confirmation = document.getElementById('giftConfirmation');
     const treeNameElement = document.getElementById('giftTreeName');
     const params = new URLSearchParams(window.location.search);
-    const treeName = (params.get('tree') || 'Tu nombre').trim().slice(0, 40) || 'Tu nombre';
+    const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const localTreeName = (params.get('tree') || 'Tu nombre').trim().slice(0, 40) || 'Tu nombre';
     const storageKey = 'abeto-gifts';
+    let secureGift = null;
+    let secureInitializationError = null;
 
-    treeNameElement.textContent = treeName;
+    treeNameElement.textContent = localTreeName;
 
     function setConfirmation(message, type = 'info') {
         confirmation.textContent = message;
@@ -32,25 +35,55 @@
 
     function renderGiftModels() {
         const container = document.getElementById('giftContainer');
-        if (!container || !globalThis.ExchangeScene3D) {
+        if (params.get('id') || !container || !globalThis.ExchangeScene3D) {
             return;
         }
-        const gifts = getLocalGifts().filter((gift) => gift.tree === treeName);
+        const gifts = getLocalGifts().filter((gift) => gift.tree === localTreeName);
         globalThis.ExchangeScene3D.renderGifts(gifts, container);
     }
 
     renderGiftModels();
     window.addEventListener('storage', renderGiftModels);
 
-    if (typeof applySharedTree === 'function') {
+    if (!params.get('id') && typeof applySharedTree === 'function') {
         applySharedTree();
     }
+
+    async function initializeSecureGift() {
+        const treeId = params.get('id');
+        const treeKeyEncoded = hashParams.get('key');
+        if (!treeId || !treeKeyEncoded) {
+            if (treeId) {
+                throw new Error('Falta la clave del árbol en el enlace');
+            }
+            return;
+        }
+        if (!globalThis.ExchangeCrypto || !globalThis.ExchangeApi) {
+            throw new Error('Los módulos seguros no están disponibles');
+        }
+        const record = await globalThis.ExchangeApi.getTree(treeId);
+        const treeKey = await globalThis.ExchangeCrypto.importTreeKey(treeKeyEncoded);
+        const payload = await globalThis.ExchangeCrypto.decryptTreePayload(record, treeKey);
+        if (payload.publicEcdhKey !== record.publicEcdhKey || payload.publicEcdsaKey !== record.publicEcdsaKey) {
+            throw new Error('Owner key mismatch');
+        }
+        secureGift = { treeId, record, treeKey, payload, recipientPublicKey: payload.publicEcdhKey };
+        if (typeof applyTreePayload === 'function') {
+            applyTreePayload(payload);
+        }
+        treeNameElement.textContent = payload.ownerName || localTreeName;
+    }
+
+    const secureInitialization = initializeSecureGift().catch((error) => {
+        secureInitializationError = error;
+        setConfirmation('No se pudo cargar el árbol cifrado. Comprueba el enlace y la conexión con Supabase.', 'error');
+    });
 
     messageInput.addEventListener('input', () => {
         messageCount.textContent = `${messageInput.value.length} / 500`;
     });
 
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const name = nameInput.value.trim();
         const message = messageInput.value.trim();
@@ -59,26 +92,46 @@
             setConfirmation('Escribe tu nombre y un mensaje para continuar.', 'error');
             return;
         }
+        if (secureInitializationError) {
+            setConfirmation('No se puede enviar el regalo porque el árbol cifrado no está disponible.', 'error');
+            return;
+        }
 
-        const gift = {
-            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-            tree: treeName,
-            name,
-            message,
-            createdAt: new Date().toISOString()
-        };
+        await secureInitialization;
+        if (secureInitializationError) {
+            setConfirmation('No se puede enviar el regalo porque el árbol cifrado no está disponible.', 'error');
+            return;
+        }
 
         try {
-            const stored = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
-            const gifts = Array.isArray(stored) ? stored : [];
-            gifts.push(gift);
-            window.localStorage.setItem(storageKey, JSON.stringify(gifts));
-            renderGiftModels();
+            if (secureGift) {
+                const encrypted = await globalThis.ExchangeCrypto.encryptGift(
+                    { senderName: name, message },
+                    secureGift.recipientPublicKey
+                );
+                await globalThis.ExchangeApi.createGift({
+                    treeId: secureGift.treeId,
+                    ...encrypted
+                });
+                setConfirmation(`Gracias, ${name}. Tu regalo fue cifrado y guardado bajo el árbol de ${secureGift.payload.ownerName}.`, 'success');
+            } else {
+                const gift = {
+                    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+                    tree: localTreeName,
+                    name,
+                    message,
+                    createdAt: new Date().toISOString()
+                };
+                const gifts = getLocalGifts();
+                gifts.push(gift);
+                window.localStorage.setItem(storageKey, JSON.stringify(gifts));
+                renderGiftModels();
+                setConfirmation(`Gracias, ${name}. Tu regalo quedó guardado bajo el árbol de ${localTreeName}.`, 'success');
+            }
             form.reset();
             messageCount.textContent = '0 / 500';
-            setConfirmation(`Gracias, ${name}. Tu regalo quedó guardado bajo el árbol de ${treeName}.`, 'success');
         } catch (error) {
-            setConfirmation('No pudimos guardar el regalo en este navegador. Inténtalo de nuevo.', 'error');
+            setConfirmation('No se pudo guardar el regalo. Inténtalo de nuevo.', 'error');
         }
     });
 })();
