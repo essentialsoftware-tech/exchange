@@ -1,310 +1,308 @@
-// ============================================
-// Christmas Tree Generator - App Logic
-// ============================================
-
-const state = {
+const defaultState = {
     treeType: 'classic',
-    treeColor: '#2d5a3d',
-    ornamentType: 'balls',
-    ornamentColor: 'red',
+    treeColor: '#7a4540',
+    ornamentType: 'mixed',
+    ornamentColor: 'multi',
     lights: 'warm',
     topper: 'star',
-    background: 'night',
-    snow: 'light'
+    background: 'paper',
+    snow: 'none',
+    treeName: 'Tu nombre'
 };
 
-// Ornament color palettes
+const state = { ...defaultState };
+
 const ornamentColors = {
-    red: ['#e74c3c', '#c0392b', '#e67e22'],
-    gold: ['#f1c40f', '#f39c12', '#e67e22'],
-    silver: ['#bdc3c7', '#95a5a6', '#7f8c8d'],
-    multi: ['#e74c3c', '#f1c40f', '#3498db', '#2ecc71', '#9b59b6', '#e67e22']
+    red: ['#b84c42', '#d46a5e', '#8f3732'],
+    gold: ['#c49a45', '#e0bc6a', '#a77b32'],
+    silver: ['#b9bdb7', '#e0e2dc', '#929992'],
+    multi: ['#b84c42', '#c49a45', '#4b8cce', '#f7f4e8', '#7fa36b']
 };
 
-// Light colors
 const lightColors = {
-    warm: ['#ffd700', '#ffed4e', '#ffa500'],
-    colored: ['#ff4757', '#2ed573', '#1e90ff', '#ffa502', '#ff6b81'],
-    white: ['#ffffff', '#f8f9fa', '#e9ecef']
+    warm: ['#f6c85f', '#ffdf80', '#e9a23b'],
+    colored: ['#d84b3e', '#7fa36b', '#4b8cce', '#e0bc6a', '#b86b9b'],
+    white: ['#ffffff', '#f4f1df', '#e4e7df']
 };
 
-// ============================================
-// Tree Rendering
-// ============================================
+const treeColors = ['#7a4540', '#2f5b45', '#1f4538', '#496b4f', '#334b63', '#6b4c71', '#a06a3f', '#303630'];
+
+function shadeColor(hex, amount) {
+    const value = hex.replace('#', '');
+    const number = parseInt(value, 16);
+    const clamp = (channel) => Math.max(0, Math.min(255, channel));
+    const red = clamp((number >> 16) + amount);
+    const green = clamp(((number >> 8) & 0x00ff) + amount);
+    const blue = clamp((number & 0x0000ff) + amount);
+    return `#${((red << 16) | (green << 8) | blue).toString(16).padStart(6, '0')}`;
+}
+
+function starPoints(cx, cy, outerRadius, innerRadius) {
+    const points = [];
+    for (let index = 0; index < 10; index += 1) {
+        const radius = index % 2 === 0 ? outerRadius : innerRadius;
+        const angle = -Math.PI / 2 + index * Math.PI / 5;
+        points.push(`${(cx + Math.cos(angle) * radius).toFixed(2)},${(cy + Math.sin(angle) * radius).toFixed(2)}`);
+    }
+    return points.join(' ');
+}
+
+function ornamentsSvg(cx, top, bottom, width, layerIndex) {
+    const colors = ornamentColors[state.ornamentColor] || ornamentColors.multi;
+    const count = state.ornamentType === 'mixed' ? 5 : 4;
+    let output = '';
+
+    for (let index = 0; index < count; index += 1) {
+        const side = index % 2 === 0 ? -1 : 1;
+        const x = cx + side * width * (0.12 + (index % 3) * 0.065);
+        const y = top + (bottom - top) * (0.43 + (index % 3) * 0.14);
+        const color = colors[(layerIndex + index) % colors.length];
+        const radius = 7 + ((layerIndex + index) % 3);
+        const isStar = state.ornamentType === 'stars' || (state.ornamentType === 'mixed' && index % 3 === 0);
+
+        if (isStar) {
+            output += `<polygon points="${starPoints(x, y, radius + 3, radius * 0.45)}" fill="${color}" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>`;
+        } else {
+            output += `<circle cx="${x}" cy="${y}" r="${radius}" fill="${color}" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>`;
+            output += `<circle cx="${x - radius * 0.28}" cy="${y - radius * 0.28}" r="${radius * 0.22}" fill="#fff" opacity=".65"/>`;
+        }
+    }
+
+    return output;
+}
+
+function lightsSvg(cx, bottom, width, layerIndex) {
+    const colors = lightColors[state.lights] || lightColors.warm;
+    const count = 6;
+    let output = '';
+
+    for (let index = 0; index < count; index += 1) {
+        const x = cx - width * 0.34 + index * (width * 0.68 / (count - 1));
+        const y = bottom - 13 - (index % 2) * 9;
+        const color = colors[(index + layerIndex) % colors.length];
+        output += `<circle class="tree-light" cx="${x}" cy="${y}" r="3.2" fill="${color}" filter="url(#lightGlow)" style="animation-delay:${(index * 0.22 + layerIndex * 0.13).toFixed(2)}s"/>`;
+    }
+
+    return output;
+}
+
+function topperSvg(cx, topY) {
+    if (state.topper === 'none') {
+        return '';
+    }
+
+    if (state.topper === 'angel') {
+        return `<g class="tree-topper" fill="#c49a45" filter="url(#topperGlow)"><circle cx="${cx}" cy="${topY - 43}" r="10"/><path d="M${cx - 17} ${topY - 8} Q${cx} ${topY - 38} ${cx + 17} ${topY - 8} L${cx + 10} ${topY + 4} L${cx - 10} ${topY + 4} Z"/><path d="M${cx - 22} ${topY - 23} Q${cx - 34} ${topY - 40} ${cx - 27} ${topY - 48} Q${cx - 15} ${topY - 39} ${cx - 10} ${topY - 28} Z M${cx + 22} ${topY - 23} Q${cx + 34} ${topY - 40} ${cx + 27} ${topY - 48} Q${cx + 15} ${topY - 39} ${cx + 10} ${topY - 28} Z"/></g>`;
+    }
+
+    return `<polygon class="tree-topper" points="${starPoints(cx, topY - 30, 27, 11)}" fill="#c49a45" filter="url(#topperGlow)"/>`;
+}
+
+function buildTreeSvg() {
+    const configs = {
+        classic: { layers: 5, baseWidth: 360, layerHeight: 115, overlap: 45 },
+        slim: { layers: 6, baseWidth: 295, layerHeight: 98, overlap: 36 },
+        bushy: { layers: 4, baseWidth: 410, layerHeight: 135, overlap: 52 }
+    };
+    const config = configs[state.treeType] || configs.classic;
+    const cx = 330;
+    const baseY = 545;
+    const layers = [];
+    let topY = baseY;
+
+    for (let index = 0; index < config.layers; index += 1) {
+        const width = config.baseWidth - index * (config.baseWidth / (config.layers + 1)) * 0.82;
+        const height = config.layerHeight;
+        const bottom = baseY - index * (config.layerHeight - config.overlap);
+        const top = bottom - height;
+        const left = cx - width / 2;
+        const right = cx + width / 2;
+        topY = top;
+
+        const path = `M${cx} ${top} C${cx - 18} ${top + 24} ${cx - width * 0.28} ${bottom - 34} ${left} ${bottom} C${cx - width * 0.25} ${bottom + 22} ${cx + width * 0.25} ${bottom + 22} ${right} ${bottom} C${cx + width * 0.28} ${bottom - 34} ${cx + 18} ${top + 24} ${cx} ${top} Z`;
+        const underside = `M${left} ${bottom} Q${cx} ${bottom + 37} ${right} ${bottom} Q${cx} ${bottom + 12} ${left} ${bottom} Z`;
+        let decorations = '';
+
+        if (state.lights !== 'none') {
+            decorations += lightsSvg(cx, bottom, width, index);
+        }
+        if (state.ornamentType !== 'none') {
+            decorations += ornamentsSvg(cx, top, bottom, width, index);
+        }
+
+        layers.push(`<g><path d="${path}" fill="url(#treeGradient)"/><path d="${underside}" fill="${shadeColor(state.treeColor, -38)}" opacity=".52"/><path d="${path}" fill="none" stroke="${shadeColor(state.treeColor, 38)}" stroke-opacity=".24" stroke-width="2"/>${decorations}</g>`);
+    }
+
+    return `<svg viewBox="0 0 660 680" role="img" aria-label="Árbol de Navidad ${state.treeType}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="treeGradient" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="${shadeColor(state.treeColor, 32)}"/>
+                <stop offset=".48" stop-color="${state.treeColor}"/>
+                <stop offset="1" stop-color="${shadeColor(state.treeColor, -32)}"/>
+            </linearGradient>
+            <linearGradient id="trunkGradient" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#3d352c"/>
+                <stop offset=".5" stop-color="#6b5942"/>
+                <stop offset="1" stop-color="#352d25"/>
+            </linearGradient>
+            <radialGradient id="platformGradient" cx="50%" cy="30%" r="75%">
+                <stop offset="0" stop-color="#ffffff"/>
+                <stop offset=".72" stop-color="#f4f4ee"/>
+                <stop offset="1" stop-color="#dedfd6"/>
+            </radialGradient>
+            <filter id="treeShadow" x="-30%" y="-30%" width="160%" height="180%">
+                <feDropShadow dx="0" dy="14" stdDeviation="13" flood-color="#4b4b42" flood-opacity=".2"/>
+            </filter>
+            <filter id="lightGlow" x="-300%" y="-300%" width="700%" height="700%">
+                <feGaussianBlur stdDeviation="4" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="topperGlow" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+        </defs>
+        <ellipse cx="330" cy="608" rx="218" ry="30" fill="#dedfd6" opacity=".28"/>
+        <path d="M110 565 L110 585 C110 632 550 632 550 585 L550 565 Z" fill="#e5e6de"/>
+        <ellipse cx="330" cy="565" rx="220" ry="48" fill="url(#platformGradient)"/>
+        <ellipse cx="330" cy="559" rx="178" ry="31" fill="#fff" opacity=".38"/>
+        <g filter="url(#treeShadow)">
+            <path d="M315 515 L345 515 L351 583 L309 583 Z" fill="url(#trunkGradient)"/>
+            ${layers.join('')}
+            ${topperSvg(cx, topY)}
+        </g>
+    </svg>`;
+}
+
+function updateTreeName() {
+    const input = document.getElementById('treeName');
+    const display = document.getElementById('treeNameDisplay');
+    if (!input || !display) {
+        return;
+    }
+    state.treeName = input.value;
+    display.textContent = input.value.trim() || 'Tu nombre';
+}
 
 function generateTree() {
     const container = document.getElementById('treeContainer');
-    container.innerHTML = '';
-    container.style.setProperty('--tree-color', state.treeColor);
-
-    // Tree dimensions based on type
-    const configs = {
-        classic: { layers: 4, baseWidth: 200, layerHeight: 80, overlap: 30 },
-        slim: { layers: 5, baseWidth: 150, layerHeight: 70, overlap: 25 },
-        bushy: { layers: 3, baseWidth: 250, layerHeight: 100, overlap: 40 }
-    };
-
-    const config = configs[state.treeType];
-
-    // Create tree layers
-    for (let i = 0; i < config.layers; i++) {
-        const layer = document.createElement('div');
-        layer.className = 'tree-layer';
-        
-        const width = config.baseWidth - (i * (config.baseWidth / config.layers) * 0.8);
-        const height = config.layerHeight;
-        const bottomOffset = i * (config.layerHeight - config.overlap);
-        
-        layer.style.width = `${width}px`;
-        layer.style.height = `${height}px`;
-        layer.style.marginBottom = i === 0 ? '0' : `-${config.overlap}px`;
-        layer.style.zIndex = config.layers - i;
-        
-        // Add ornaments and lights to each layer
-        if (state.ornamentType !== 'none') {
-            addOrnaments(layer, width, height, i);
-        }
-        if (state.lights !== 'none') {
-            addLights(layer, width, height, i);
-        }
-        
-        container.appendChild(layer);
+    if (container) {
+        container.innerHTML = buildTreeSvg();
     }
-
-    // Add trunk
-    const trunk = document.createElement('div');
-    trunk.className = 'tree-trunk';
-    container.appendChild(trunk);
-
-    // Add topper
-    if (state.topper !== 'none') {
-        addTopper(container);
-    }
+    updateTreeName();
 }
-
-function addOrnaments(layer, width, height, layerIndex) {
-    const colors = ornamentColors[state.ornamentColor] || ornamentColors.red;
-    const ornamentCount = state.ornamentType === 'mixed' ? 6 : 4;
-    
-    for (let i = 0; i < ornamentCount; i++) {
-        const ornament = document.createElement('div');
-        
-        const isStar = state.ornamentType === 'stars' || 
-                       (state.ornamentType === 'mixed' && Math.random() > 0.5);
-        
-        ornament.className = `ornament ${isStar ? 'ornament-star' : 'ornament-ball'}`;
-        
-        // Random position within the layer (avoiding edges)
-        const x = 20 + Math.random() * (width - 40);
-        const y = 10 + Math.random() * (height - 30);
-        
-        ornament.style.left = `${x}px`;
-        ornament.style.top = `${y}px`;
-        ornament.style.background = colors[Math.floor(Math.random() * colors.length)];
-        ornament.style.animationDelay = `${Math.random() * 3}s`;
-        
-        if (isStar) {
-            const size = 12 + Math.random() * 8;
-            ornament.style.width = `${size}px`;
-            ornament.style.height = `${size}px`;
-        }
-        
-        layer.appendChild(ornament);
-    }
-}
-
-function addLights(layer, width, height, layerIndex) {
-    const colors = lightColors[state.lights] || lightColors.warm;
-    const lightCount = 8;
-    
-    for (let i = 0; i < lightCount; i++) {
-        const light = document.createElement('div');
-        light.className = 'tree-light';
-        
-        const x = 15 + Math.random() * (width - 30);
-        const y = 5 + Math.random() * (height - 20);
-        const color = colors[Math.floor(Math.random() * colors.length)];
-        
-        light.style.left = `${x}px`;
-        light.style.top = `${y}px`;
-        light.style.background = color;
-        light.style.color = color;
-        light.style.animationDelay = `${Math.random() * 2}s`;
-        
-        layer.appendChild(light);
-    }
-}
-
-function addTopper(container) {
-    const topper = document.createElement('div');
-    topper.className = 'tree-topper';
-    
-    if (state.topper === 'star') {
-        topper.textContent = '⭐';
-    } else if (state.topper === 'angel') {
-        topper.textContent = '😇';
-    }
-    
-    container.style.position = 'relative';
-    container.appendChild(topper);
-}
-
-// ============================================
-// Snow Effect
-// ============================================
 
 function generateSnow() {
-    // Remove existing snow
-    document.querySelectorAll('.snowflake').forEach(el => el.remove());
-    
-    if (state.snow === 'none') {
-        document.getElementById('scene').classList.add('no-snow');
+    document.querySelectorAll('.snowflake').forEach((element) => element.remove());
+    const scene = document.getElementById('scene');
+    if (!scene) {
         return;
     }
-    
-    document.getElementById('scene').classList.remove('no-snow');
-    
-    const counts = { light: 30, medium: 60, heavy: 100 };
-    const count = counts[state.snow] || 30;
-    const scene = document.getElementById('scene');
-    
-    for (let i = 0; i < count; i++) {
+
+    scene.classList.toggle('no-snow', state.snow === 'none');
+    if (state.snow === 'none') {
+        return;
+    }
+
+    const counts = { light: 18, medium: 35, heavy: 60 };
+    const count = counts[state.snow] || 18;
+
+    for (let index = 0; index < count; index += 1) {
         const snowflake = document.createElement('div');
         snowflake.className = 'snowflake';
-        snowflake.textContent = Math.random() > 0.5 ? '❄' : '•';
-        
+        snowflake.textContent = index % 4 === 0 ? '❄' : '•';
         snowflake.style.left = `${Math.random() * 100}%`;
-        snowflake.style.fontSize = `${8 + Math.random() * 12}px`;
-        snowflake.style.animationDuration = `${3 + Math.random() * 4}s`;
-        snowflake.style.animationDelay = `${Math.random() * 5}s`;
-        
+        snowflake.style.fontSize = `${7 + Math.random() * 10}px`;
+        snowflake.style.animationDuration = `${5 + Math.random() * 5}s`;
+        snowflake.style.animationDelay = `${Math.random() * 6}s`;
         scene.appendChild(snowflake);
     }
 }
 
-// ============================================
-// Background
-// ============================================
-
 function setBackground() {
     const scene = document.getElementById('scene');
-    scene.setAttribute('data-background', state.background);
+    if (scene) {
+        scene.setAttribute('data-background', state.background);
+    }
 }
-
-// ============================================
-// Event Handlers
-// ============================================
 
 function setupButtonGroup(groupId, stateKey, callback) {
     const group = document.getElementById(groupId);
-    if (!group) return;
-    
-    group.addEventListener('click', (e) => {
-        const btn = e.target.closest('.btn-option');
-        if (!btn) return;
-        
-        group.querySelectorAll('.btn-option').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        
-        state[stateKey] = btn.dataset.value;
-        if (callback) callback();
+    if (!group) {
+        return;
+    }
+
+    group.addEventListener('click', (event) => {
+        const button = event.target.closest('.btn-option');
+        if (!button) {
+            return;
+        }
+        group.querySelectorAll('.btn-option').forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        state[stateKey] = button.dataset.value;
+        if (callback) {
+            callback();
+        }
     });
 }
 
 function setupColorGroup(groupId, stateKey, callback) {
     const group = document.getElementById(groupId);
-    if (!group) return;
-    
-    group.addEventListener('click', (e) => {
-        const btn = e.target.closest('.color-btn');
-        if (!btn) return;
-        
-        group.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        
-        state[stateKey] = btn.dataset.value;
-        if (callback) callback();
+    if (!group) {
+        return;
+    }
+
+    group.addEventListener('click', (event) => {
+        const button = event.target.closest('.color-btn');
+        if (!button) {
+            return;
+        }
+        group.querySelectorAll('.color-btn').forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        state[stateKey] = button.dataset.value;
+        if (callback) {
+            callback();
+        }
     });
 }
 
 function initializeControls() {
-    // Tree type
     setupButtonGroup('treeTypeGroup', 'treeType', generateTree);
-    
-    // Tree color
     setupColorGroup('treeColorGroup', 'treeColor', generateTree);
-    
-    // Ornament type
     setupButtonGroup('ornamentGroup', 'ornamentType', generateTree);
-    
-    // Ornament color
     setupColorGroup('ornamentColorGroup', 'ornamentColor', generateTree);
-    
-    // Lights
     setupButtonGroup('lightsGroup', 'lights', generateTree);
-    
-    // Topper
     setupButtonGroup('topperGroup', 'topper', generateTree);
-    
-    // Background
     setupButtonGroup('backgroundGroup', 'background', setBackground);
-    
-    // Snow
     setupButtonGroup('snowGroup', 'snow', generateSnow);
+
+    const nameInput = document.getElementById('treeName');
+    if (nameInput) {
+        nameInput.addEventListener('input', updateTreeName);
+    }
 }
 
-// ============================================
-// Actions
-// ============================================
-
-function randomizeTree() {
-    const treeTypes = ['classic', 'slim', 'bushy'];
-    const treeColors = ['#2d5a3d', '#1e4d2b', '#3d7a4f', '#4a9d5f', '#2c3e50'];
-    const ornamentTypes = ['balls', 'stars', 'mixed', 'none'];
-    const ornamentColorsList = ['red', 'gold', 'silver', 'multi'];
-    const lightTypes = ['warm', 'colored', 'white', 'none'];
-    const toppers = ['star', 'angel', 'none'];
-    const backgrounds = ['night', 'snow', 'room', 'none'];
-    const snows = ['light', 'medium', 'heavy', 'none'];
-    
-    state.treeType = treeTypes[Math.floor(Math.random() * treeTypes.length)];
-    state.treeColor = treeColors[Math.floor(Math.random() * treeColors.length)];
-    state.ornamentType = ornamentTypes[Math.floor(Math.random() * ornamentTypes.length)];
-    state.ornamentColor = ornamentColorsList[Math.floor(Math.random() * ornamentColorsList.length)];
-    state.lights = lightTypes[Math.floor(Math.random() * lightTypes.length)];
-    state.topper = toppers[Math.floor(Math.random() * toppers.length)];
-    state.background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
-    state.snow = snows[Math.floor(Math.random() * snows.length)];
-    
-    // Update UI to match state
-    updateUIFromState();
-    generateTree();
-    setBackground();
-    generateSnow();
-    
-    showToast('¡Árbol aleatorio generado! 🎲', 'success');
+function updateButtonGroup(groupId, value) {
+    const group = document.getElementById(groupId);
+    if (!group) {
+        return;
+    }
+    group.querySelectorAll('.btn-option').forEach((button) => {
+        button.classList.toggle('active', button.dataset.value === value);
+    });
 }
 
-function resetTree() {
-    state.treeType = 'classic';
-    state.treeColor = '#2d5a3d';
-    state.ornamentType = 'balls';
-    state.ornamentColor = 'red';
-    state.lights = 'warm';
-    state.topper = 'star';
-    state.background = 'night';
-    state.snow = 'light';
-    
-    updateUIFromState();
-    generateTree();
-    setBackground();
-    generateSnow();
-    
-    showToast('Árbol restablecido 🔄', 'success');
+function updateColorGroup(groupId, value) {
+    const group = document.getElementById(groupId);
+    if (!group) {
+        return;
+    }
+    group.querySelectorAll('.color-btn').forEach((button) => {
+        button.classList.toggle('active', button.dataset.value === value);
+    });
 }
 
 function updateUIFromState() {
-    // Update button groups
     updateButtonGroup('treeTypeGroup', state.treeType);
     updateColorGroup('treeColorGroup', state.treeColor);
     updateButtonGroup('ornamentGroup', state.ornamentType);
@@ -313,34 +311,71 @@ function updateUIFromState() {
     updateButtonGroup('topperGroup', state.topper);
     updateButtonGroup('backgroundGroup', state.background);
     updateButtonGroup('snowGroup', state.snow);
+
+    const nameInput = document.getElementById('treeName');
+    if (nameInput) {
+        nameInput.value = state.treeName;
+    }
 }
 
-function updateButtonGroup(groupId, value) {
-    const group = document.getElementById(groupId);
-    if (!group) return;
-    group.querySelectorAll('.btn-option').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.value === value);
-    });
+function randomizeTree() {
+    const pick = (items) => items[Math.floor(Math.random() * items.length)];
+    state.treeType = pick(['classic', 'slim', 'bushy']);
+    state.treeColor = pick(treeColors);
+    state.ornamentType = pick(['balls', 'stars', 'mixed', 'none']);
+    state.ornamentColor = pick(Object.keys(ornamentColors));
+    state.lights = pick(['warm', 'colored', 'white', 'none']);
+    state.topper = pick(['star', 'angel', 'none']);
+    state.background = pick(['paper', 'snow', 'night', 'none']);
+    state.snow = pick(['light', 'medium', 'heavy', 'none']);
+    updateUIFromState();
+    generateTree();
+    setBackground();
+    generateSnow();
+    showToast('Has creado un árbol nuevo', 'success');
 }
 
-function updateColorGroup(groupId, value) {
-    const group = document.getElementById(groupId);
-    if (!group) return;
-    group.querySelectorAll('.color-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.value === value);
-    });
+function resetTree() {
+    Object.assign(state, defaultState);
+    updateUIFromState();
+    generateTree();
+    setBackground();
+    generateSnow();
+    showToast('Árbol restablecido', 'success');
 }
 
-function downloadTree() {
-    // Create a canvas to capture the tree
-    showToast('Función de descarga pronto disponible 📥', 'success');
-    
-    // TODO: Implement canvas capture and download
-    // This would use html2canvas or similar to capture the scene
+async function copyTreeLink(message) {
+    try {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast(message, 'success');
+    } catch (error) {
+        showToast('Tu árbol está listo para compartir', 'info');
+    }
+}
+
+async function shareTree() {
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: 'Mi árbol de Navidad',
+                text: 'Mira el árbol de Navidad que he creado',
+                url: window.location.href
+            });
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                return;
+            }
+        }
+    }
+    await copyTreeLink('Enlace copiado. ¡Comparte tu árbol!');
 }
 
 function toggleFullscreen() {
     const scene = document.getElementById('scene');
+    if (!scene) {
+        return;
+    }
     if (!document.fullscreenElement) {
         scene.requestFullscreen?.();
     } else {
@@ -348,49 +383,36 @@ function toggleFullscreen() {
     }
 }
 
-// ============================================
-// Toast Notifications
-// ============================================
-
 function showToast(message, type = 'info') {
     const container = document.getElementById('toastContainer');
+    if (!container) {
+        return;
+    }
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    
-    const icons = { success: '✅', error: '❌', info: 'ℹ️' };
-    toast.innerHTML = `<span>${icons[type] || icons.info}</span><span>${message}</span>`;
-    
+    const icon = type === 'success' ? '✓' : type === 'error' ? '!' : 'i';
+    toast.innerHTML = `<span>${icon}</span><span></span>`;
+    toast.lastElementChild.textContent = message;
     container.appendChild(toast);
-    
     setTimeout(() => {
         toast.classList.add('removing');
-        setTimeout(() => toast.remove(), 300);
+        setTimeout(() => toast.remove(), 250);
     }, 3000);
 }
 
-// ============================================
-// Initialization
-// ============================================
-
 function init() {
-    // Generate initial tree
     generateTree();
     setBackground();
     generateSnow();
-    
-    // Setup controls
     initializeControls();
-    
-    // Setup action buttons
+
     document.getElementById('randomizeBtn')?.addEventListener('click', randomizeTree);
     document.getElementById('resetBtn')?.addEventListener('click', resetTree);
-    document.getElementById('downloadBtn')?.addEventListener('click', downloadTree);
+    document.getElementById('downloadBtn')?.addEventListener('click', shareTree);
+    document.getElementById('accessBtn')?.addEventListener('click', () => copyTreeLink('Enlace guardado como acceso a tu árbol'));
     document.getElementById('fullscreenBtn')?.addEventListener('click', toggleFullscreen);
-    
-    console.log('🎄 Christmas Tree app initialized!');
 }
 
-// Start app when DOM is ready
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
 } else {
