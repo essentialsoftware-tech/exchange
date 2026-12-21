@@ -186,20 +186,26 @@ function updateTreeName() {
     updateGiftCount();
 }
 
+function getStoredGifts() {
+    try {
+        const stored = JSON.parse(localStorage.getItem('abeto-gifts') || '[]');
+        return Array.isArray(stored) ? stored : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function getLocalGiftsForTree() {
+    const treeName = state.treeName.trim() || 'Tu nombre';
+    return getStoredGifts().filter((gift) => gift.tree === treeName);
+}
+
 function updateGiftCount() {
     const counter = document.querySelector('.gift-info p:first-child');
     if (!counter) {
         return;
     }
-    let gifts = [];
-    try {
-        const stored = JSON.parse(localStorage.getItem('abeto-gifts') || '[]');
-        gifts = Array.isArray(stored) ? stored : [];
-    } catch (error) {
-        gifts = [];
-    }
-    const treeName = state.treeName.trim() || 'Tu nombre';
-    const count = gifts.filter((gift) => gift.tree === treeName).length;
+    const count = getLocalGiftsForTree().length;
     counter.textContent = `${count} ${count === 1 ? 'regalo' : 'regalos'} bajo el árbol`;
 }
 
@@ -634,7 +640,7 @@ function showGiftsDialog(gifts) {
         gifts.forEach((gift) => {
             const article = document.createElement('article');
             const sender = document.createElement('strong');
-            sender.textContent = gift.senderName || 'Anónimo';
+            sender.textContent = gift.senderName || gift.name || 'Anónimo';
             const message = document.createElement('p');
             message.textContent = gift.message;
             article.append(sender, message);
@@ -645,7 +651,22 @@ function showGiftsDialog(gifts) {
 }
 
 async function openOwnerGifts() {
+    const giftDate = globalThis.ExchangeGiftDate;
+    if (!giftDate?.canOpenGifts()) {
+        showToast(giftDate?.getReleaseMessage?.() || 'Los regalos se abrirán el 25 de diciembre.', 'info');
+        return;
+    }
     try {
+        let storedTreeId = null;
+        try {
+            storedTreeId = sessionStorage.getItem('abeto-last-tree');
+        } catch (error) {
+            storedTreeId = null;
+        }
+        if (!secureSession && !storedTreeId) {
+            showGiftsDialog(getLocalGiftsForTree());
+            return;
+        }
         if (!secureSession) {
             const unlocked = await unlockOwnerTree();
             if (!unlocked) {

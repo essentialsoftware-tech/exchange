@@ -8,6 +8,22 @@ const require = createRequire(import.meta.url);
 require('../js/crypto.js');
 const cryptoApi = globalThis.ExchangeCrypto;
 const tables = { trees: [], gifts: [], challenges: [], sessions: [] };
+const RealDate = Date;
+let currentTime = RealDate.parse('2026-12-24T23:30:00.000Z');
+
+class MockDate extends RealDate {
+    constructor(...args) {
+        super(...(args.length ? args : [currentTime]));
+    }
+
+    static now() {
+        return currentTime;
+    }
+}
+
+function setCurrentTime(value) {
+    currentTime = RealDate.parse(value);
+}
 
 function matches(row, params) {
     for (const [key, value] of params) {
@@ -70,7 +86,7 @@ const context = vm.createContext({
     URLSearchParams,
     Request,
     Response,
-    Date,
+    Date: MockDate,
     Math,
     JSON,
     console,
@@ -112,7 +128,7 @@ assert(!JSON.stringify(tables.trees[0]).includes(payload.ownerName));
 assert(!JSON.stringify(tables.trees[0]).includes(created.accessCode));
 
 const gift = await cryptoApi.encryptGift(
-    { senderName: 'Mario', message: 'Feliz Navidad' },
+    { senderName: 'Mario', message: 'Feliz Navidad', color: 'blue', ribbonColor: 'red', size: 'large' },
     created.record.publicEcdhKey
 );
 const giftResponse = await call('/gifts', 'POST', { treeId: created.id, ...gift });
@@ -122,6 +138,9 @@ assert(!JSON.stringify(gift).includes('Feliz Navidad'));
 
 const unauthorized = await call(`/trees/${created.id}/gifts`);
 assert.strictEqual(unauthorized.status, 401);
+const lockedGiftsResponse = await call(`/trees/${created.id}/gifts`, 'GET', undefined, ownerToken);
+assert.strictEqual(lockedGiftsResponse.status, 403);
+setCurrentTime('2026-12-25T00:00:00.000Z');
 const giftsResponse = await call(`/trees/${created.id}/gifts`, 'GET', undefined, ownerToken);
 assert.strictEqual(giftsResponse.status, 200);
 assert.strictEqual(giftsResponse.data.gifts.length, 1);
@@ -129,6 +148,9 @@ const unwrapped = await cryptoApi.unwrapOwnerKeys({ accessCode: created.accessCo
 const decryptedGift = await cryptoApi.decryptGift(giftsResponse.data.gifts[0], unwrapped.ecdhPrivateKey);
 assert.strictEqual(decryptedGift.senderName, 'Mario');
 assert.strictEqual(decryptedGift.message, 'Feliz Navidad');
+assert.strictEqual(decryptedGift.color, 'blue');
+assert.strictEqual(decryptedGift.ribbonColor, 'red');
+assert.strictEqual(decryptedGift.size, 'large');
 
 const challengeResponse = await call(`/trees/${created.id}/challenge`, 'POST', {});
 assert.strictEqual(challengeResponse.status, 201);

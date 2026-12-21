@@ -258,7 +258,7 @@
         };
     }
 
-    async function encryptGift({ senderName, message }, recipientPublicKey) {
+    async function encryptGift({ senderName, message, color, ribbonColor, size }, recipientPublicKey) {
         const subtle = cryptoProvider().subtle;
         const recipient = typeof recipientPublicKey === 'string'
             ? await importEcdhPublicKey(recipientPublicKey)
@@ -280,6 +280,9 @@
             version: 1,
             senderName,
             message,
+            color,
+            ribbonColor,
+            size,
             sentAt: new Date().toISOString()
         }));
         const ciphertext = await subtle.encrypt({ name: 'AES-GCM', iv }, sharedKey, plaintext);

@@ -7,7 +7,7 @@
     <title>Exchange (By Essential) — Deja un regalo</title>
     <meta name="description" content="Deja un mensaje navideño bajo un árbol digital.">
     <meta name="application-name" content="Exchange (By Essential)">
-    <meta name="supabase-api" content="">
+    <meta name="supabase-api" content="https://watxedhvjdnvnvhvtlan.supabase.co/functions/v1/api">
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/pages.css">
     <link rel="stylesheet" href="css/material-expressive.css">
@@ -64,6 +64,35 @@
                                 <span id="messageCount">0 / 500</span>
                             </div>
                         </div>
+                        <div class="gift-style-grid" role="group" aria-label="Personalización del regalo">
+                            <div class="form-group">
+                                <label for="giftColor">Color de la caja</label>
+                                <select id="giftColor" name="color">
+                                    <option value="red">Rojo</option>
+                                    <option value="green">Verde</option>
+                                    <option value="blue">Azul</option>
+                                    <option value="gold">Dorado</option>
+                                    <option value="plum">Ciruela</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="giftRibbon">Color del lazo</label>
+                                <select id="giftRibbon" name="ribbonColor">
+                                    <option value="gold">Dorado</option>
+                                    <option value="white">Blanco</option>
+                                    <option value="red">Rojo</option>
+                                    <option value="green">Verde</option>
+                                </select>
+                            </div>
+                            <div class="form-group gift-size-option">
+                                <label for="giftSize">Tamaño</label>
+                                <select id="giftSize" name="size">
+                                    <option value="small">Pequeño</option>
+                                    <option value="medium" selected>Mediano</option>
+                                    <option value="large">Grande</option>
+                                </select>
+                            </div>
+                        </div>
                         <button class="btn btn-primary gift-submit" type="submit">Dejar mi regalo <span aria-hidden="true">→</span></button>
                     </form>
 
@@ -85,6 +114,8 @@
 
     <div class="toast-container" id="toastContainer" aria-live="polite"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/gift-date.js"></script>
+    <script src="js/gift-style.js"></script>
     <script src="js/scene3d.js"></script>
     <script src="js/crypto.js"></script>
     <script src="js/supabase.js"></script>

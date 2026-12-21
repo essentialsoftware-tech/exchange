@@ -46,12 +46,35 @@
         });
     }
 
+    function frameCamera(instance) {
+        if (!instance.root.children.length) {
+            return;
+        }
+        const bounds = new THREE.Box3().setFromObject(instance.root);
+        if (bounds.isEmpty()) {
+            return;
+        }
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const verticalFov = instance.camera.fov * Math.PI / 180;
+        const tangent = Math.tan(verticalFov / 2);
+        const fitHeightDistance = size.y / (2 * tangent);
+        const fitWidthDistance = size.x / (2 * tangent * instance.camera.aspect);
+        const distance = Math.max(.1, Math.max(fitHeightDistance, fitWidthDistance) + size.z / 2) * 1.25;
+        instance.camera.position.set(center.x, center.y, center.z + distance);
+        instance.camera.lookAt(center);
+        instance.camera.near = Math.max(.1, distance / 100);
+        instance.camera.far = Math.max(100, distance * 10);
+        instance.camera.updateProjectionMatrix();
+    }
+
     function createInstance(container) {
         const width = container.clientWidth || 600;
         const height = container.clientHeight || 500;
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(38, width / height, .1, 100);
         camera.position.set(0, 1.2, 8);
+        camera.lookAt(0, 0, 0);
         const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
         renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
         renderer.setSize(width, height);
@@ -110,6 +133,7 @@
             camera.aspect = nextWidth / nextHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(nextWidth, nextHeight);
+            frameCamera(instance);
         };
         root.addEventListener('resize', resize);
         if (root.ResizeObserver) {
@@ -270,17 +294,21 @@
             const instance = getInstance(container);
             instance.autoRotate = true;
             addTree(instance.root, config || {});
+            frameCamera(instance);
             return true;
         } catch (error) {
             return false;
         }
     }
 
-    function addGift(group, index) {
+    function addGift(group, index, config = {}) {
         const palette = ['#b84c42', '#4f6f52', '#4b8cce', '#c49a45', '#7a4b62'];
-        const color = palette[index % palette.length];
-        const ribbonColor = index % 2 === 0 ? '#ffdf9b' : '#f8f9f4';
-        const size = .65 + (index % 3) * .12;
+        const style = root.ExchangeGiftStyle?.resolve?.(config, index) || {
+            color: palette[index % palette.length],
+            ribbonColor: index % 2 === 0 ? '#ffdf9b' : '#f8f9f4',
+            size: .65 + (index % 3) * .12
+        };
+        const { color, ribbonColor, size } = style;
         const gift = new THREE.Group();
         gift.position.set((index % 3 - 1) * 1.05, -1.75 + size / 2, (Math.floor(index / 3) - .5) * .9);
         gift.rotation.y = index * .35;
@@ -312,12 +340,12 @@
         try {
             const instance = getInstance(container, true);
             clearGroup(instance.root);
+            instance.root.rotation.set(0, 0, 0);
             instance.autoRotate = true;
-            instance.camera.position.set(0, 1.4, 7.5);
-            instance.camera.lookAt(0, -.7, 0);
             addPlatform(instance.root);
             const items = Array.isArray(gifts) && gifts.length ? gifts.slice(0, 6) : [null];
-            items.forEach((gift, index) => addGift(instance.root, index));
+            items.forEach((gift, index) => addGift(instance.root, index, gift));
+            frameCamera(instance);
             container.dataset.empty = String(!gifts || !gifts.length);
             return true;
         } catch (error) {
