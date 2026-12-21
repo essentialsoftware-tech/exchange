@@ -2,57 +2,50 @@
 
 An alternative to [abeto.app](https://abeto.app) to create digital Christmas trees.
 
-## ✨ Features
+## Features
 
-- 🎄 **Multiple tree types**: Classic, Slim, and Bushy
-- 🎨 **Customizable colors**: Choose from various green shades
-- 🔴 **Ornaments**: Balls, stars, mixed, or none
-- 💡 **Lights**: Warm, colored, white, or no lights
-- ⭐ **Tree toppers**: Star, angel, or none
-- 🌙 **Backgrounds**: Starry night, snow, indoor room, or transparent
-- ❄️ **Snowfall effect**: Light, medium, heavy, or none
-- 🎲 **Randomize**: Generate a random tree with one click
-- 📱 **Responsive design**: Works perfectly on desktop and mobile
-- 🎬 **Smooth animations**: Swaying ornaments, blinking lights, falling snow
+- Minimalist, Abeto-inspired visual design with an ivory background, serif typography, and a sculpted tree on a circular platform
+- Multiple tree types: Classic, Slim, and Bushy
+- Eight tree colors, including forest green, burgundy, blue, and copper
+- Ornaments: balls, stars, mixed, or none
+- Lights: warm, colored, white, or none
+- Tree toppers: star, angel, or none
+- Backgrounds: ivory, snow, night, or transparent
+- Optional snowfall effects
+- Custom tree name and sharing action
+- Randomize, reset, and fullscreen controls
+- Responsive layout for desktop, tablet, and mobile
 
-## 🚀 Getting Started
+## Getting started
 
-Simply open `index.html` in your browser. No build step or dependencies required!
+Open `index.html` in your browser. No build step or dependencies are required.
 
 ```bash
-# Or serve it locally
 python -m http.server 8000
-# Then visit http://localhost:8000
 ```
 
-## 🛠️ Tech Stack
+Then visit `http://localhost:8000`.
 
-- **HTML5** - Semantic markup
-- **CSS3** - Modern styling with animations and gradients
-- **Vanilla JavaScript** - No frameworks, pure JS
-- **Google Fonts** - Poppins & Mountains of Christmas
+## Tech stack
 
-## 📱 Responsive
+- HTML5
+- CSS3 with responsive layouts and subtle animations
+- Vanilla JavaScript with inline SVG tree rendering
+- Google Fonts: Cormorant Garamond and Inter
 
-The app is fully responsive and optimized for:
-- Desktop (1400px+)
-- Tablet (768px - 1024px)
-- Mobile (480px - 768px)
-- Small mobile (< 480px)
-
-## 🎨 Customization Options
+## Customization options
 
 | Option | Choices |
-|--------|---------|
-| Tree Type | Classic, Slim, Bushy |
-| Tree Color | 5 green/blue shades |
+| --- | --- |
+| Tree type | Classic, Slim, Bushy |
+| Tree color | Burgundy, forest, night green, sage, blue, plum, copper, charcoal |
 | Ornaments | Balls, Stars, Mixed, None |
-| Ornament Color | Red, Gold, Silver, Multi |
+| Ornament color | Red, Gold, Silver, Multi |
 | Lights | Warm, Colored, White, None |
 | Topper | Star, Angel, None |
-| Background | Night, Snow, Room, Transparent |
+| Background | Ivory, Snow, Night, Transparent |
 | Snowfall | Light, Medium, Heavy, None |
 
-## 📄 License
+## License
 
-See [LICENSE](LICENSE) file for details.
+See [LICENSE](LICENSE) for details.
