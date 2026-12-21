@@ -182,6 +182,24 @@ function updateTreeName() {
     }
     state.treeName = input.value;
     display.textContent = input.value.trim() || 'Tu nombre';
+    updateGiftCount();
+}
+
+function updateGiftCount() {
+    const counter = document.querySelector('.gift-info p:first-child');
+    if (!counter) {
+        return;
+    }
+    let gifts = [];
+    try {
+        const stored = JSON.parse(localStorage.getItem('abeto-gifts') || '[]');
+        gifts = Array.isArray(stored) ? stored : [];
+    } catch (error) {
+        gifts = [];
+    }
+    const treeName = state.treeName.trim() || 'Tu nombre';
+    const count = gifts.filter((gift) => gift.tree === treeName).length;
+    counter.textContent = `${count} ${count === 1 ? 'regalo' : 'regalos'} bajo el árbol`;
 }
 
 function generateTree() {
@@ -237,8 +255,12 @@ function setupButtonGroup(groupId, stateKey, callback) {
         if (!button) {
             return;
         }
-        group.querySelectorAll('.btn-option').forEach((item) => item.classList.remove('active'));
+        group.querySelectorAll('.btn-option').forEach((item) => {
+            item.classList.remove('active');
+            item.setAttribute('aria-pressed', 'false');
+        });
         button.classList.add('active');
+        button.setAttribute('aria-pressed', 'true');
         state[stateKey] = button.dataset.value;
         if (callback) {
             callback();
@@ -257,13 +279,32 @@ function setupColorGroup(groupId, stateKey, callback) {
         if (!button) {
             return;
         }
-        group.querySelectorAll('.color-btn').forEach((item) => item.classList.remove('active'));
+        group.querySelectorAll('.color-btn').forEach((item) => {
+            item.classList.remove('active');
+            item.setAttribute('aria-pressed', 'false');
+        });
         button.classList.add('active');
+        button.setAttribute('aria-pressed', 'true');
         state[stateKey] = button.dataset.value;
         if (callback) {
             callback();
         }
     });
+}
+
+function initializeAccessibility() {
+    document.querySelectorAll('.color-btn[title]').forEach((button) => {
+        button.setAttribute('aria-label', button.title);
+    });
+    document.querySelectorAll('.control-group').forEach((group) => {
+        const label = group.querySelector('.control-label');
+        const control = group.querySelector('.button-group, .color-options');
+        if (label && control) {
+            control.setAttribute('role', 'group');
+            control.setAttribute('aria-label', label.textContent);
+        }
+    });
+    updateUIFromState();
 }
 
 function initializeControls() {
@@ -280,6 +321,7 @@ function initializeControls() {
     if (nameInput) {
         nameInput.addEventListener('input', updateTreeName);
     }
+    initializeAccessibility();
 }
 
 function updateButtonGroup(groupId, value) {
@@ -288,7 +330,9 @@ function updateButtonGroup(groupId, value) {
         return;
     }
     group.querySelectorAll('.btn-option').forEach((button) => {
-        button.classList.toggle('active', button.dataset.value === value);
+        const active = button.dataset.value === value;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
     });
 }
 
@@ -298,7 +342,9 @@ function updateColorGroup(groupId, value) {
         return;
     }
     group.querySelectorAll('.color-btn').forEach((button) => {
-        button.classList.toggle('active', button.dataset.value === value);
+        const active = button.dataset.value === value;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
     });
 }
 
@@ -344,9 +390,47 @@ function resetTree() {
     showToast('Árbol restablecido', 'success');
 }
 
-async function copyTreeLink(message) {
+function getGiftUrl() {
+    const giftUrl = new URL('gift.html', window.location.href);
+    giftUrl.searchParams.set('tree', state.treeName.trim() || 'Tu nombre');
+    giftUrl.searchParams.set('type', state.treeType);
+    giftUrl.searchParams.set('color', state.treeColor);
+    giftUrl.searchParams.set('ornaments', state.ornamentType);
+    giftUrl.searchParams.set('ornamentColor', state.ornamentColor);
+    giftUrl.searchParams.set('lights', state.lights);
+    giftUrl.searchParams.set('topper', state.topper);
+    giftUrl.searchParams.set('background', state.background);
+    giftUrl.searchParams.set('snow', state.snow);
+    return giftUrl;
+}
+
+function applySharedTree() {
+    const params = new URLSearchParams(window.location.search);
+    const mappings = {
+        type: ['treeType', ['classic', 'slim', 'bushy']],
+        color: ['treeColor', treeColors],
+        ornaments: ['ornamentType', ['balls', 'stars', 'mixed', 'none']],
+        ornamentColor: ['ornamentColor', Object.keys(ornamentColors)],
+        lights: ['lights', ['warm', 'colored', 'white', 'none']],
+        topper: ['topper', ['star', 'angel', 'none']],
+        background: ['background', ['paper', 'snow', 'night', 'none']],
+        snow: ['snow', ['light', 'medium', 'heavy', 'none']]
+    };
+
+    Object.entries(mappings).forEach(([parameter, [key, allowedValues]]) => {
+        const value = params.get(parameter);
+        if (allowedValues.includes(value)) {
+            state[key] = value;
+        }
+    });
+    generateTree();
+    setBackground();
+    generateSnow();
+}
+
+async function copyTreeLink(message, url = window.location.href) {
     try {
-        await navigator.clipboard.writeText(window.location.href);
+        await navigator.clipboard.writeText(url);
         showToast(message, 'success');
     } catch (error) {
         showToast('Tu árbol está listo para compartir', 'info');
@@ -354,12 +438,14 @@ async function copyTreeLink(message) {
 }
 
 async function shareTree() {
+    const shareUrl = getGiftUrl().toString();
+
     if (navigator.share) {
         try {
             await navigator.share({
                 title: 'Mi árbol de Navidad',
                 text: 'Mira el árbol de Navidad que he creado',
-                url: window.location.href
+                url: shareUrl
             });
             return;
         } catch (error) {
@@ -368,7 +454,7 @@ async function shareTree() {
             }
         }
     }
-    await copyTreeLink('Enlace copiado. ¡Comparte tu árbol!');
+    await copyTreeLink('Enlace copiado. ¡Comparte tu árbol!', shareUrl);
 }
 
 function toggleFullscreen() {
@@ -409,8 +495,9 @@ function init() {
     document.getElementById('randomizeBtn')?.addEventListener('click', randomizeTree);
     document.getElementById('resetBtn')?.addEventListener('click', resetTree);
     document.getElementById('downloadBtn')?.addEventListener('click', shareTree);
-    document.getElementById('accessBtn')?.addEventListener('click', () => copyTreeLink('Enlace guardado como acceso a tu árbol'));
+    document.getElementById('accessBtn')?.addEventListener('click', () => copyTreeLink('Enlace del árbol copiado', window.location.href));
     document.getElementById('fullscreenBtn')?.addEventListener('click', toggleFullscreen);
+    window.addEventListener('storage', updateGiftCount);
 }
 
 if (document.readyState === 'loading') {
