@@ -1,6 +1,12 @@
 const encoder = new TextEncoder();
 const sessionDuration = 60 * 60 * 1000;
 const challengeDuration = 5 * 60 * 1000;
+
+function canOpenGifts(now = new Date()) {
+    const release = Date.UTC(now.getUTCFullYear(), 11, 25, 0, 0, 0, 0);
+    return now.getTime() >= release;
+}
+
 const corsHeaders = {
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'Content-Type, Authorization',
@@ -322,6 +328,9 @@ async function verifyChallenge(request, id) {
 async function listGifts(request, id) {
     if (!await requireSession(request, id)) {
         return errorResponse('Unauthorized', 401);
+    }
+    if (!canOpenGifts()) {
+        return errorResponse('Gifts can be opened on December 25', 403);
     }
     const rows = await selectRows('gifts', `tree_id=eq.${encodeURIComponent(id)}&order=created_at.asc`);
     return jsonResponse({ gifts: rows.map(mapGift) });

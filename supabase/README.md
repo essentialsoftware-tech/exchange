@@ -48,7 +48,7 @@ El navegador solo necesita esa URL; no necesita la service role key. Si el meta 
 - RLS está activado en todas las tablas y no hay políticas públicas; el acceso se realiza mediante la Edge Function con service role.
 - Los árboles, las claves privadas, los códigos de acceso, los mensajes y el nombre del remitente se cifran en el navegador.
 - La creación y actualización de árboles requiere una firma ECDSA del propietario.
-- Los regalos solo se listan después de verificar un challenge del propietario y una sesión válida.
+- Los regalos solo se listan después de verificar un challenge del propietario, una sesión válida y llegar al 25 de diciembre (00:00 UTC).
 - Los IDs públicos, timestamps y metadatos de la base de datos siguen siendo visibles. Antes de producción añade rate limiting, monitoring y una revisión de seguridad.
 
 ## Desarrollo local

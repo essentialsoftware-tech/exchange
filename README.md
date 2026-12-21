@@ -17,6 +17,7 @@ Incluye un **demo local sin backend** y una integración opcional con **Supabase
 - Al compartir desde el editor, el enlace incluye el nombre y la configuración del árbol como parámetros de la URL.
 - Los regalos del demo se guardan en `localStorage` del navegador que los crea.
 - Los regalos locales no se envían a un servidor ni están disponibles en otros dispositivos.
+- Los regalos pueden dejarse antes del 25 de diciembre, pero sus mensajes solo se abren desde las 00:00 UTC de ese día.
 
 ## Modo Supabase con E2EE
 
@@ -26,7 +27,7 @@ La integración está preparada en `supabase/` y requiere un proyecto de Supabas
 - Los árboles, las claves privadas, los códigos de acceso, los mensajes y el nombre del remitente no se guardan en texto claro.
 - El código de acceso se muestra una vez y se usa para envolver las claves privadas; no se envía al servidor.
 - Los regalos se cifran para la clave pública del propietario.
-- La creación y actualización de árboles requiere firma ECDSA; listar regalos requiere un challenge y una sesión válida.
+- La creación y actualización de árboles requiere firma ECDSA; listar regalos requiere un challenge, una sesión válida y llegar al 25 de diciembre.
 - Supabase almacena ciphertext, claves públicas, claves envueltas, IDs públicos y metadatos. RLS está activado y el acceso se realiza mediante la Edge Function.
 
 Para configurar el proyecto remoto, sigue [supabase/README.md](supabase/README.md). No se crea una base de datos remota ni se despliega la función con este cambio.
@@ -69,6 +70,7 @@ css/material-expressive.css        Tokens y componentes Material 3 Expressive
 js/app.js                          Renderizado, controles y sesión segura
 js/scene3d.js                      Escenas 3D de árbol y regalos
 js/crypto.js                       Cifrado E2EE en el navegador
+js/gift-date.js                    Fecha de apertura de los regalos
 js/supabase.js                     Cliente de la Edge Function
 js/gift.js                         Regalos locales y cifrados
 supabase/                          Migrations, Edge Function y configuración
@@ -105,6 +107,7 @@ node --check js/app.js
 node --check js/gift.js
 node --check js/scene3d.js
 node --check js/crypto.js
+node --check js/gift-date.js
 node --check js/supabase.js
 node --check supabase/functions/api/index.js
 ```
