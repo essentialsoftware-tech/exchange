@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f7f7f2">
     <title>Abeto — Deja un regalo</title>
     <meta name="description" content="Deja un mensaje navideño bajo un árbol digital.">
     <link rel="stylesheet" href="css/styles.css">
@@ -12,16 +13,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
 <body class="gift-page">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <div class="app-container">
         <header class="app-header site-header">
             <a class="brand" href="index.html" aria-label="Abeto, inicio">Abeto</a>
             <nav class="site-nav" aria-label="Navegación principal">
                 <a href="index.html">Inicio</a>
-                <a href="create.html">Crear un árbol</a>
+                <a href="create.html">Crear</a>
+                <a href="gift.html" aria-current="page">Regalos</a>
             </nav>
         </header>
 
-        <main class="gift-main">
+        <main class="gift-main" id="main-content">
             <section class="gift-intro">
                 <p class="eyebrow">Un mensaje para ti</p>
                 <h1>Deja un regalo<br><em>bajo el árbol</em></h1>
@@ -49,7 +52,7 @@
                         </div>
                         <div class="form-group">
                             <label for="giftMessage">Tu mensaje</label>
-                            <textarea id="giftMessage" name="message" maxlength="500" placeholder="Escribe un mensaje navideño..." required></textarea>
+                            <textarea id="giftMessage" name="message" maxlength="500" placeholder="Escribe un mensaje navideño..." aria-describedby="messageCount giftLocalNote" required></textarea>
                             <div class="form-meta">
                                 <span>Se guardará bajo el árbol</span>
                                 <span id="messageCount">0 / 500</span>
@@ -59,7 +62,7 @@
                     </form>
 
                     <div class="gift-confirmation hidden" id="giftConfirmation" role="status"></div>
-                    <p class="gift-local-note">Esta versión guarda los regalos localmente en tu navegador.</p>
+                    <p class="gift-local-note" id="giftLocalNote">Demo local: los regalos se guardan solo en este navegador y no se envían a ningún servidor.</p>
                     <a class="text-button gift-create-link" href="create.html">¿Quieres crear el tuyo? Crea tu árbol</a>
                 </section>
             </div>

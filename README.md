@@ -1,60 +1,94 @@
 # exchange
 
-An alternative to [abeto.app](https://abeto.app) to create digital Christmas trees.
+Aplicación web alternativa a [abeto.app](https://abeto.app) para crear árboles de Navidad digitales, personalizarlos y dejar mensajes.
 
-## Features
+Esta iteración es una **demo estática sin backend**: no incluye base de datos, cuentas de usuario ni sincronización entre dispositivos.
 
-- Minimalist, Abeto-inspired visual design with an ivory background, serif typography, and a sculpted tree on a circular platform
-- Multiple tree types: Classic, Slim, and Bushy
-- Eight tree colors, including forest green, burgundy, blue, and copper
-- Ornaments: balls, stars, mixed, or none
-- Lights: warm, colored, white, or none
-- Tree toppers: star, angel, or none
-- Backgrounds: ivory, snow, night, or transparent
-- Optional snowfall effects
-- Custom tree name and sharing action
-- Randomize, reset, and fullscreen controls
-- Responsive layout for desktop, tablet, and mobile
+## Páginas
 
-## Pages
+- **`index.html`**: landing page con accesos a crear un árbol y dejar un regalo.
+- **`create.html`**: editor visual del árbol, personalización y copia del enlace para compartir.
+- **`gift.html`**: formulario para dejar un mensaje bajo un árbol.
 
-- `index.html`: landing page with links to create a tree or leave a gift
-- `create.html`: tree editor and sharing action
-- `gift.html`: gift form with a tree name from the shared URL and local browser storage
+## Demo local
 
-The sharing action on `create.html` copies a link to `gift.html` with the current tree name and design.
-Gift messages in this static version are stored in the visitor's browser with `localStorage`; no backend is required.
+- El árbol se genera con HTML, CSS y JavaScript; no necesita instalación ni compilación.
+- Al compartir desde el editor, el enlace incluye el nombre y la configuración del árbol como parámetros de la URL.
+- Los regalos se guardan en `localStorage` del navegador que los crea.
+- Los regalos no se envían a un servidor ni están disponibles en otros dispositivos.
+- No hay recuperación de acceso ni persistencia del árbol en un backend.
 
-## Getting started
+## Experiencia de usuario
 
-Open `index.html` in your browser. No build step or dependencies are required.
+- Diseño minimalista inspirada en Abeto: fondo marfil, tipografía serif y árbol SVG sobre una plataforma circular.
+- Tres tipos de árbol, ocho colores, ornamentos, luces, remates, fondos y nieve.
+- Diseño responsive para escritorio, tablet y móvil.
+- Navegación consistente entre las tres páginas y enlace para saltar al contenido.
+- Foco visible para teclado, estados `aria-pressed`, grupos etiquetados y textos alternativos en los controles de color.
+- Contador local de regalos en el editor.
+- Animaciones sutiles que se reducen automáticamente con `prefers-reduced-motion`.
 
-```bash
-python -m http.server 8000
+## Cómo usar la demo
+
+1. Ejecuta un servidor local:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+2. Abre [http://localhost:8000](http://localhost:8000).
+3. Ve a **Crear** y personaliza tu árbol.
+4. Pulsa **Compartir mi árbol** para copiar el enlace.
+5. Abre **Regalos** desde ese enlace y escribe tu nombre y mensaje.
+
+## Estructura del proyecto
+
+```text
+index.html          Landing page
+create.html         Editor del árbol
+gift.html           Formulario de regalos
+css/styles.css      Estilo base y editor
+css/pages.css       Landing, regalos y mejoras de UI
+js/app.js           Renderizado del árbol y controles
+js/gift.js          Guardado local de regalos
 ```
 
-Then visit `http://localhost:8000`.
+## Personalización
 
-## Tech stack
-
-- HTML5
-- CSS3 with responsive layouts and subtle animations
-- Vanilla JavaScript with inline SVG tree rendering
-- Google Fonts: Cormorant Garamond and Inter
-
-## Customization options
-
-| Option | Choices |
+| Opción | Opciones |
 | --- | --- |
-| Tree type | Classic, Slim, Bushy |
-| Tree color | Burgundy, forest, night green, sage, blue, plum, copper, charcoal |
-| Ornaments | Balls, Stars, Mixed, None |
-| Ornament color | Red, Gold, Silver, Multi |
-| Lights | Warm, Colored, White, None |
-| Topper | Star, Angel, None |
-| Background | Ivory, Snow, Night, Transparent |
-| Snowfall | Light, Medium, Heavy, None |
+| Tipo de árbol | Clásico, Esbelto, Frondoso |
+| Color | Granate, bosque, noche, salvia, azul, ciruela, cobre y carbón |
+| Ornamentos | Bolas, estrellas, mixto o ninguno |
+| Color de ornamentos | Rojo, oro, plateado o multicolor |
+| Luces | Cálidas, colores, blancas o ninguna |
+| Remate | Estrella, ángel o ninguno |
+| Fondo | Marfil, nieve, noche o transparente |
+| Nieve | Ligera, media, intensa o ninguna |
 
-## License
+## Tecnología
 
-See [LICENSE](LICENSE) for details.
+- HTML5 y CSS3
+- JavaScript vanilla
+- SVG generado en el navegador
+- Google Fonts: Cormorant Garamond e Inter
+- `localStorage` para la demo de regalos
+
+## Verificación
+
+Comprueba la sintaxis de los scripts:
+
+```bash
+node --check js/app.js
+node --check js/gift.js
+```
+
+Después, sirve la app y revisa manualmente los tres flujos en escritorio y móvil:
+
+```bash
+python3 -m http.server 8000
+```
+
+## Licencia
+
+Consulta el archivo [LICENSE](LICENSE) para ver los detalles.
