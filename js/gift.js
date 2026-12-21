@@ -21,6 +21,27 @@
         confirmation.classList.add(type);
     }
 
+    function getLocalGifts() {
+        try {
+            const stored = JSON.parse(window.localStorage.getItem(storageKey) || '[]');
+            return Array.isArray(stored) ? stored : [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function renderGiftModels() {
+        const container = document.getElementById('giftContainer');
+        if (!container || !globalThis.ExchangeScene3D) {
+            return;
+        }
+        const gifts = getLocalGifts().filter((gift) => gift.tree === treeName);
+        globalThis.ExchangeScene3D.renderGifts(gifts, container);
+    }
+
+    renderGiftModels();
+    window.addEventListener('storage', renderGiftModels);
+
     if (typeof applySharedTree === 'function') {
         applySharedTree();
     }
@@ -52,6 +73,7 @@
             const gifts = Array.isArray(stored) ? stored : [];
             gifts.push(gift);
             window.localStorage.setItem(storageKey, JSON.stringify(gifts));
+            renderGiftModels();
             form.reset();
             messageCount.textContent = '0 / 500';
             setConfirmation(`Gracias, ${name}. Tu regalo quedó guardado bajo el árbol de ${treeName}.`, 'success');

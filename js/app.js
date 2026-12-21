@@ -205,7 +205,12 @@ function updateGiftCount() {
 function generateTree() {
     const container = document.getElementById('treeContainer');
     if (container) {
-        container.innerHTML = buildTreeSvg();
+        const rendered = globalThis.ExchangeScene3D?.isAvailable()
+            ? globalThis.ExchangeScene3D.renderTree(state, container)
+            : false;
+        if (!rendered) {
+            container.innerHTML = buildTreeSvg();
+        }
     }
     updateTreeName();
 }
