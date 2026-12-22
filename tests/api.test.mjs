@@ -94,17 +94,34 @@ source = source.replace('export default { fetch: handleRequest };', 'globalThis.
 vm.runInContext(source, context);
 const handler = vm.runInContext('handleRequest', context);
 
-async function call(path, method = 'GET', body, token) {
+async function call(path, method = 'GET', body, token, rewritten = true) {
     const headers = {};
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (token) headers.authorization = `Bearer ${token}`;
-    const response = await handler(new Request(`https://vercel.test/api${path}`, {
+    const requestUrl = rewritten
+        ? `https://vercel.test/api?__path=${encodeURIComponent(path.replace(/^\/+/, ''))}`
+        : `https://vercel.test/api${path}`;
+    const response = await handler(new Request(requestUrl, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body)
     }));
     return { status: response.status, data: await response.json() };
 }
+
+test('Vercel API handles direct and rewritten health routes', async () => {
+    const direct = await call('/health', 'GET', undefined, undefined, false);
+    assert.strictEqual(direct.status, 200);
+    assert.deepStrictEqual(direct.data, { ok: true });
+    const rewritten = await call('/health');
+    assert.strictEqual(rewritten.status, 200);
+    assert.deepStrictEqual(rewritten.data, { ok: true });
+});
+
+test('Vercel API rejects invalid rewritten paths', async () => {
+    const response = await handler(new Request('https://vercel.test/api?__path=..%2Ftrees'));
+    assert.strictEqual(response.status, 404);
+});
 
 test('Vercel API separates public gifting and private owner access', async () => {
     const payload = {

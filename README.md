@@ -141,17 +141,16 @@ vercel --prod
 
 Vercel detectará automáticamente:
 - El frontend estático (HTML/CSS/JS en la raíz)
-- La Serverless Function en `api/index.js`, con la rewrite `/api/*` -> `/api` configurada en `vercel.json`
+- La Serverless Function en `api/index.js`, con la rewrite `/api/*` -> `/api?__path=:path*` configurada en `vercel.json`
 - La rewrite de `vercel.json`, que sirve `gift.html` para las URLs `/CODIGO`
 
 ### 4. Variables de entorno
 
 Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de datos. No se necesitan variables adicionales para el frontend; la API se monta en `/api` del mismo dominio.
 
-### Comportamiento al compartir
+### Enrutado de la API
 
-- En HTTPS, un fallo de la API se muestra como error y no genera silenciosamente un enlace local.
-- En la demo local servida por HTTP, si no hay backend disponible, la app conserva el fallback al modo local.
+- La rewrite conserva la ruta original en `__path`; el handler la utiliza para enrutar `/trees`, `/gifts`, `/gift-context` y las demás rutas sin perder segmentos.
 - Las respuestas del servidor que no son JSON se rechazan para evitar sesiones de propietario inválidas.
 
 ### Códigos de acceso

@@ -7,9 +7,10 @@ const vercelConfig = JSON.parse(readFileSync(new URL('../vercel.json', import.me
 
 test('Vercel exposes the shared API through a fetch handler and API rewrite', () => {
     assert.match(handlerSource, /export default \{ fetch: handleRequest \};/);
+    assert.match(handlerSource, /searchParams\.get\('__path'\)/);
     assert.deepStrictEqual(vercelConfig.rewrites[0], {
         source: '/api/:path*',
-        destination: '/api'
+        destination: '/api?__path=:path*'
     });
     assert.deepStrictEqual(vercelConfig.rewrites[1], {
         source: '/:code',
