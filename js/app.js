@@ -653,7 +653,7 @@ function showGiftsDialog(gifts) {
 async function openOwnerGifts() {
     const giftDate = globalThis.ExchangeGiftDate;
     if (!giftDate?.canOpenGifts()) {
-        showToast(giftDate?.getReleaseMessage?.() || 'Los regalos se abrirán el 25 de diciembre.', 'info');
+        showToast(giftDate?.getReleaseMessage?.() || 'Los regalos se abrirán el 25 de diciembre y el 6 de enero.', 'info');
         return;
     }
     try {
