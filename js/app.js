@@ -521,6 +521,9 @@ async function createSecureSession() {
     ensureSecureModules();
     const created = await globalThis.ExchangeCrypto.createSecureTree(getTreePayload());
     const result = await globalThis.ExchangeApi.createTree(created.record);
+    if (!result?.ownerToken) {
+        throw new Error('Server did not return an owner session');
+    }
     secureSession = {
         id: created.id,
         treeKey: created.treeKey,
@@ -788,6 +791,11 @@ async function shareTree() {
         }
         if (hadSecureTree || secureSession) {
             showToast('No se pudo actualizar el árbol en el servidor; introduce tu código privado', 'error');
+            return;
+        }
+        if (window.location.protocol === 'https:') {
+            const detail = error.status ? ` (${error.status})` : '';
+            showToast(`No se pudo guardar en el servidor${detail}. Revisa la conexión y vuelve a intentarlo.`, 'error');
             return;
         }
         showToast('No se pudo guardar en el servidor; se usará el modo local', 'error');

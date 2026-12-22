@@ -78,7 +78,7 @@ js/gift-date.js                    Fecha de apertura de los regalos
 js/api.js                          Cliente de la API de Vercel
 js/access-code.js                  Generación y lectura de enlaces públicos /CODIGO
 js/gift.js                         Regalos locales y cifrados
-vercel.json                        Rewrite de /CODIGO a gift.html
+vercel.json                        Rewrites de /api/* y de enlaces públicos /CODIGO
 api/index.js                       Serverless Function principal (rutas /api/*)
 api/db.js                          Cliente de Vercel Postgres
 migrations/001_initial_schema.sql  Tablas trees, gifts, challenges, sessions
@@ -141,12 +141,18 @@ vercel --prod
 
 Vercel detectará automáticamente:
 - El frontend estático (HTML/CSS/JS en la raíz)
-- La Serverless Function en `api/index.js` (rutas `/api/*`)
+- La Serverless Function en `api/index.js`, con la rewrite `/api/*` -> `/api` configurada en `vercel.json`
 - La rewrite de `vercel.json`, que sirve `gift.html` para las URLs `/CODIGO`
 
 ### 4. Variables de entorno
 
 Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de datos. No se necesitan variables adicionales para el frontend; la API se monta en `/api` del mismo dominio.
+
+### Comportamiento al compartir
+
+- En HTTPS, un fallo de la API se muestra como error y no genera silenciosamente un enlace local.
+- En la demo local servida por HTTP, si no hay backend disponible, la app conserva el fallback al modo local.
+- Las respuestas del servidor que no son JSON se rechazan para evitar sesiones de propietario inválidas.
 
 ### Códigos de acceso
 

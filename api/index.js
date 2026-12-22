@@ -486,4 +486,4 @@ async function handleRequest(request) {
     }
 }
 
-export default handleRequest;
+export default { fetch: handleRequest };
