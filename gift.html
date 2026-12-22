@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#f8f9f4">
+    <meta name="theme-color" content="#f7f1e8">
     <title>Exchange (By Essential) — Deja un regalo</title>
     <meta name="description" content="Deja un mensaje navideño bajo un árbol digital.">
     <meta name="application-name" content="Exchange (By Essential)">
@@ -11,15 +11,16 @@
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/pages.css">
     <link rel="stylesheet" href="css/material-expressive.css">
+    <link rel="stylesheet" href="css/cozy.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Xmind:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Nunito+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body class="gift-page">
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <div class="app-container">
         <header class="app-header site-header">
-            <a class="brand" href="index.html" aria-label="Exchange (By Essential), inicio">Exchange (By Essential)</a>
+            <a class="brand" href="index.html" aria-label="Exchange (By Essential), inicio">Exchange <span class="brand-subtitle">by Essential</span></a>
             <nav class="site-nav" aria-label="Navegación principal">
                 <a href="index.html">Inicio</a>
                 <a href="create.html">Crear</a>
@@ -49,6 +50,15 @@
                     <div class="panel-heading">
                         <p class="eyebrow">Tu dedicatoria</p>
                         <h2 class="panel-title">Déjala con cariño</h2>
+                    </div>
+
+                    <div class="form-group gift-code-entry">
+                        <label for="giftAccessCode">Código público del árbol</label>
+                        <div class="gift-code-row">
+                            <input id="giftAccessCode" type="text" maxlength="29" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+                            <button class="btn btn-secondary" id="loadGiftTreeBtn" type="button">Abrir árbol</button>
+                        </div>
+                        <p class="gift-code-help">Introduce el código que compartió el propietario para dejar un regalo en la nube.</p>
                     </div>
 
                     <form class="gift-form" id="giftForm">
@@ -97,7 +107,7 @@
                     </form>
 
                     <div class="gift-confirmation hidden" id="giftConfirmation" role="status"></div>
-                    <p class="gift-local-note" id="giftLocalNote">El demo local usa tu navegador; los enlaces cifrados usan Supabase.</p>
+                    <p class="gift-local-note" id="giftLocalNote">El demo local usa tu navegador; los regalos en la nube usan el código público y Supabase.</p>
                     <a class="text-button gift-create-link" href="create.html">¿Quieres crear el tuyo? Crea tu árbol</a>
                 </section>
             </div>

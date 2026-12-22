@@ -13,6 +13,14 @@ const defaultState = {
 const state = { ...defaultState };
 let secureSession = null;
 
+function getStoredTreeId() {
+    try {
+        return sessionStorage.getItem('abeto-last-tree');
+    } catch (error) {
+        return null;
+    }
+}
+
 const ornamentColors = {
     red: ['#b84c42', '#d46a5e', '#8f3732'],
     gold: ['#c49a45', '#e0bc6a', '#a77b32'],
@@ -395,6 +403,11 @@ function randomizeTree() {
 
 function resetTree() {
     Object.assign(state, defaultState);
+    secureSession = null;
+    try {
+        sessionStorage.removeItem('abeto-last-tree');
+    } catch (error) {
+    }
     updateUIFromState();
     generateTree();
     setBackground();
@@ -459,12 +472,14 @@ function getLocalGiftUrl() {
 }
 
 function getGiftUrl() {
-    if (!secureSession?.id) {
+    if (!secureSession) {
         return getLocalGiftUrl();
     }
+    if (!secureSession.publicAccessCode) {
+        throw new Error('Public access code is not available');
+    }
     const giftUrl = new URL('gift.html', window.location.href);
-    giftUrl.searchParams.set('id', secureSession.id);
-    giftUrl.hash = `key=${secureSession.treeKeyEncoded}`;
+    giftUrl.searchParams.set('code', secureSession.publicAccessCode);
     return giftUrl;
 }
 
@@ -506,6 +521,9 @@ async function createSecureSession() {
         id: created.id,
         treeKey: created.treeKey,
         treeKeyEncoded: created.treeKeyEncoded,
+        accessCodeKey: created.accessCodeKey,
+        publicAccessCode: created.publicAccessCode,
+        privateAccessCode: created.privateAccessCode,
         ecdhPrivateKey: created.ecdhPrivateKey,
         ecdsaPrivateKey: created.ecdsaPrivateKey,
         publicEcdhKey: created.record.publicEcdhKey,
@@ -516,7 +534,7 @@ async function createSecureSession() {
         sessionStorage.setItem('abeto-last-tree', created.id);
     } catch (error) {
     }
-    showOwnerRecovery(created.accessCode);
+    showOwnerRecovery(created.publicAccessCode, created.privateAccessCode);
     return secureSession;
 }
 
@@ -534,36 +552,34 @@ async function updateSecureTree() {
 
 async function unlockOwnerTree() {
     ensureSecureModules();
-    let treeId = secureSession?.id;
-    if (!treeId) {
-        try {
-            treeId = sessionStorage.getItem('abeto-last-tree');
-        } catch (error) {
-            treeId = null;
-        }
-    }
-    if (!treeId) {
-        treeId = window.prompt('ID del árbol');
-    }
-    if (!treeId) {
-        return null;
-    }
-    const accessCode = window.prompt('Introduce tu código de acceso secreto');
+    const accessCode = window.prompt('Introduce tu código privado de acceso');
     if (!accessCode) {
         return null;
     }
-    const record = await globalThis.ExchangeApi.getTree(treeId);
+    const privateCodeHash = await globalThis.ExchangeCrypto.hashAccessCode(accessCode);
+    const record = await globalThis.ExchangeApi.unlockTree(privateCodeHash);
     const keys = await globalThis.ExchangeCrypto.unwrapOwnerKeys({ accessCode, ...record });
-    const challenge = await globalThis.ExchangeApi.createChallenge(treeId);
+    const publicAccessCode = keys.accessCodeKey
+        ? await globalThis.ExchangeCrypto.decryptAccessCode({
+            encrypted: record.publicAccessCodeEncrypted,
+            iv: record.publicAccessCodeIv,
+            accessCodeKey: keys.accessCodeKey,
+            purpose: 'public'
+        })
+        : null;
+    const challenge = await globalThis.ExchangeApi.createChallenge(record.id);
     const signature = await globalThis.ExchangeCrypto.signChallenge(keys.ecdsaPrivateKey, challenge.nonce);
-    const session = await globalThis.ExchangeApi.verifyChallenge(treeId, {
+    const session = await globalThis.ExchangeApi.verifyChallenge(record.id, {
         challengeId: challenge.challengeId,
         signature
     });
     secureSession = {
-        id: treeId,
+        id: record.id,
         treeKey: keys.treeKey,
         treeKeyEncoded: keys.treeKeyEncoded,
+        accessCodeKey: keys.accessCodeKey,
+        publicAccessCode,
+        privateAccessCode: accessCode,
         ecdhPrivateKey: keys.ecdhPrivateKey,
         ecdsaPrivateKey: keys.ecdsaPrivateKey,
         publicEcdhKey: record.publicEcdhKey,
@@ -576,7 +592,7 @@ async function unlockOwnerTree() {
     }
     applyTreePayload(payload);
     try {
-        sessionStorage.setItem('abeto-last-tree', treeId);
+        sessionStorage.setItem('abeto-last-tree', record.id);
     } catch (error) {
     }
     showToast('Acceso de propietario verificado', 'success');
@@ -608,22 +624,45 @@ function showDialog(title, buildContent) {
     });
 }
 
-function showOwnerRecovery(accessCode) {
-    showDialog('Guarda tu código de acceso', (card) => {
+function appendAccessCodeField(card, labelText, code, description) {
+    const explanation = document.createElement('p');
+    explanation.textContent = description;
+    const label = document.createElement('label');
+    label.textContent = labelText;
+    const input = document.createElement('input');
+    input.className = 'owner-dialog-input';
+    input.readOnly = true;
+    input.value = code;
+    const copy = document.createElement('button');
+    copy.className = 'btn btn-primary';
+    copy.type = 'button';
+    copy.textContent = 'Copiar código';
+    copy.addEventListener('click', () => copyTreeLink('Código copiado', code));
+    card.append(explanation, label, input, copy);
+}
+
+function showOwnerRecovery(publicAccessCode, privateAccessCode) {
+    showDialog('Guarda tus códigos de acceso', (card) => {
         const explanation = document.createElement('p');
-        explanation.textContent = 'No volveremos a mostrarlo. Guárdalo en un lugar seguro: sin este código no podrás recuperar el acceso de propietario.';
-        const label = document.createElement('label');
-        label.textContent = 'Código secreto';
-        const input = document.createElement('input');
-        input.className = 'owner-dialog-input';
-        input.readOnly = true;
-        input.value = accessCode;
-        const copy = document.createElement('button');
-        copy.className = 'btn btn-primary';
-        copy.type = 'button';
-        copy.textContent = 'Copiar código';
-        copy.addEventListener('click', () => copyTreeLink('Código copiado', accessCode));
-        card.append(explanation, label, input, copy);
+        explanation.textContent = 'El código público sirve para dejar regalos. El privado es necesario para editar el árbol o ver sus regalos; guárdalo en un lugar seguro.';
+        card.appendChild(explanation);
+        appendAccessCodeField(card, 'Código público para compartir', publicAccessCode, 'Compártelo para que otras personas puedan añadir regalos en la nube.');
+        appendAccessCodeField(card, 'Código privado de propietario', privateAccessCode, 'No lo compartas. Se necesita para editar el árbol y abrir sus regalos.');
+    });
+}
+
+function showPrivateAccessCode() {
+    if (!secureSession?.privateAccessCode) {
+        unlockOwnerTree().catch((error) => showToast(error.message || 'No se pudo verificar el código', 'error'));
+        return;
+    }
+    showDialog('Código privado del árbol', (card) => {
+        appendAccessCodeField(
+            card,
+            'Código privado de propietario',
+            secureSession.privateAccessCode,
+            'Úsalo para editar el árbol o ver sus regalos. No lo compartas.'
+        );
     });
 }
 
@@ -699,7 +738,7 @@ async function presentShareUrl(shareUrl) {
         try {
             await navigator.share({
                 title: 'Mi árbol de Navidad',
-                text: 'Mira el árbol de Navidad que he creado',
+                text: 'Usa el código público para dejarme un regalo en mi árbol de Navidad',
                 url: shareUrl
             });
             return;
@@ -709,21 +748,32 @@ async function presentShareUrl(shareUrl) {
             }
         }
     }
-    await copyTreeLink('Enlace copiado. ¡Comparte tu árbol!', shareUrl);
+    await copyTreeLink('Enlace con el código público copiado. ¡Comparte tu árbol!', shareUrl);
 }
 
 async function shareTree() {
     let shareUrl;
+    const storedTreeId = secureSession ? null : getStoredTreeId();
+    const hadSecureTree = Boolean(secureSession || storedTreeId);
     try {
-        if (!secureSession) {
+        if (!secureSession && storedTreeId) {
+            const unlocked = await unlockOwnerTree();
+            if (!unlocked) {
+                return;
+            }
+            await updateSecureTree();
+        } else if (!secureSession) {
             await createSecureSession();
         } else {
             await updateSecureTree();
         }
         shareUrl = getGiftUrl().toString();
     } catch (error) {
-        if (secureSession) {
-            showToast('No se pudo actualizar el árbol en Supabase; verifica tu acceso de propietario', 'error');
+        if (hadSecureTree && error.status === 401) {
+            secureSession = null;
+        }
+        if (hadSecureTree || secureSession) {
+            showToast('No se pudo actualizar el árbol en Supabase; introduce tu código privado', 'error');
             return;
         }
         showToast('No se pudo guardar en Supabase; se usará el modo local', 'error');
@@ -762,8 +812,10 @@ function showToast(message, type = 'info') {
 }
 
 function init() {
+    const giftParams = new URLSearchParams(window.location.search);
+    const giftHashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
     const secureGiftRequest = document.body.classList.contains('gift-page') &&
-        new URLSearchParams(window.location.search).has('id');
+        (giftParams.has('code') || giftHashParams.has('code') || giftParams.has('id') || giftHashParams.has('key'));
     if (!secureGiftRequest) {
         generateTree();
         setBackground();
@@ -774,9 +826,7 @@ function init() {
     document.getElementById('randomizeBtn')?.addEventListener('click', randomizeTree);
     document.getElementById('resetBtn')?.addEventListener('click', resetTree);
     document.getElementById('downloadBtn')?.addEventListener('click', shareTree);
-    document.getElementById('accessBtn')?.addEventListener('click', () => {
-        unlockOwnerTree().catch((error) => showToast(error.message || 'No se pudo verificar el código', 'error'));
-    });
+    document.getElementById('accessBtn')?.addEventListener('click', showPrivateAccessCode);
     document.getElementById('openGiftsBtn')?.addEventListener('click', openOwnerGifts);
     document.getElementById('fullscreenBtn')?.addEventListener('click', toggleFullscreen);
     window.addEventListener('storage', updateGiftCount);

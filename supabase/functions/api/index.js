@@ -1,6 +1,7 @@
 const encoder = new TextEncoder();
 const sessionDuration = 60 * 60 * 1000;
 const challengeDuration = 5 * 60 * 1000;
+const accessAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function canOpenGifts(now = new Date()) {
     const month = now.getUTCMonth();
@@ -59,11 +60,58 @@ function validText(value, maximum = 100000) {
     return typeof value === 'string' && value.length >= 8 && value.length <= maximum && /^[A-Za-z0-9_-]+$/.test(value);
 }
 
+function validAccessCodeHash(value) {
+    return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+}
+
+function normalizeAccessCode(accessCode) {
+    const normalized = String(accessCode || '').replace(/[\s-]/g, '').toUpperCase();
+    if (normalized.length !== 24 || ![...normalized].every((character) => accessAlphabet.includes(character))) {
+        throw new Error('Invalid access code');
+    }
+    return normalized;
+}
+
+async function hashAccessCode(accessCode) {
+    const digest = await crypto.subtle.digest('SHA-256', encoder.encode(normalizeAccessCode(accessCode)));
+    return encodeBase64Url(digest);
+}
+
+async function requestedAccessCodeHash(body, kind) {
+    if (!body || typeof body !== 'object') {
+        throw new Error('Missing access code');
+    }
+    const hashKeys = kind === 'public'
+        ? ['publicCodeHash', 'publicAccessCodeHash']
+        : ['privateCodeHash', 'privateAccessCodeHash'];
+    for (const key of hashKeys) {
+        if (body[key] !== undefined) {
+            if (!validAccessCodeHash(body[key])) {
+                throw new Error('Invalid access code hash');
+            }
+            return body[key];
+        }
+    }
+    const codeKeys = kind === 'public'
+        ? ['publicCode', 'publicAccessCode', 'code', 'accessCode']
+        : ['privateCode', 'privateAccessCode', 'code', 'accessCode'];
+    for (const key of codeKeys) {
+        if (typeof body[key] === 'string' && body[key]) {
+            return hashAccessCode(body[key]);
+        }
+    }
+    throw new Error('Missing access code');
+}
+
 function validTreeInput(body) {
     return body && validId(body.id) && validText(body.treeCiphertext) && validText(body.treeIv, 128) &&
         validText(body.publicEcdhKey, 4096) && validText(body.publicEcdsaKey, 4096) &&
-        validText(body.wrappedOwnerKeys) && validText(body.wrapSalt, 128) &&
-        validText(body.wrapIv, 128) && validText(body.ownerProof, 1024);
+        validAccessCodeHash(body.publicAccessCodeHash) && validText(body.publicAccessCodeEncrypted) &&
+        validText(body.publicAccessCodeIv, 128) && validAccessCodeHash(body.privateAccessCodeHash) &&
+        validText(body.privateAccessCodeEncrypted) && validText(body.privateAccessCodeIv, 128) &&
+        validText(body.wrappedTreeKey) && validText(body.publicWrapSalt, 128) && validText(body.publicWrapIv, 128) &&
+        validText(body.wrappedOwnerKeys) && validText(body.wrapSalt, 128) && validText(body.wrapIv, 128) &&
+        validText(body.ownerProof, 1024);
 }
 
 function mapTree(row) {
@@ -73,9 +121,33 @@ function mapTree(row) {
         treeIv: row.tree_iv,
         publicEcdhKey: row.public_ecdh_key,
         publicEcdsaKey: row.public_ecdsa_key,
+        publicAccessCodeHash: row.public_access_code_hash,
+        publicAccessCodeEncrypted: row.public_access_code_encrypted,
+        publicAccessCodeIv: row.public_access_code_iv,
+        privateAccessCodeHash: row.private_access_code_hash,
+        privateAccessCodeEncrypted: row.private_access_code_encrypted,
+        privateAccessCodeIv: row.private_access_code_iv,
+        wrappedTreeKey: row.wrapped_tree_key,
+        publicWrapSalt: row.public_wrap_salt,
+        publicWrapIv: row.public_wrap_iv,
         wrappedOwnerKeys: row.wrapped_owner_keys,
         wrapSalt: row.wrap_salt,
         wrapIv: row.wrap_iv,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at
+    };
+}
+
+function mapPublicTree(row) {
+    return {
+        id: row.id,
+        treeCiphertext: row.tree_ciphertext,
+        treeIv: row.tree_iv,
+        publicEcdhKey: row.public_ecdh_key,
+        publicEcdsaKey: row.public_ecdsa_key,
+        wrappedTreeKey: row.wrapped_tree_key,
+        publicWrapSalt: row.public_wrap_salt,
+        publicWrapIv: row.public_wrap_iv,
         createdAt: row.created_at,
         updatedAt: row.updated_at
     };
@@ -228,6 +300,9 @@ async function createTree(request) {
     if (!validTreeInput(body)) {
         return errorResponse('Invalid encrypted tree payload');
     }
+    if (body.publicAccessCodeHash === body.privateAccessCodeHash) {
+        return errorResponse('Public and private access codes must be different');
+    }
     if (!await verifySignature(body.publicEcdsaKey, body.id, body.ownerProof)) {
         return errorResponse('Invalid owner proof');
     }
@@ -238,6 +313,15 @@ async function createTree(request) {
         tree_iv: body.treeIv,
         public_ecdh_key: body.publicEcdhKey,
         public_ecdsa_key: body.publicEcdsaKey,
+        public_access_code_hash: body.publicAccessCodeHash,
+        public_access_code_encrypted: body.publicAccessCodeEncrypted,
+        public_access_code_iv: body.publicAccessCodeIv,
+        private_access_code_hash: body.privateAccessCodeHash,
+        private_access_code_encrypted: body.privateAccessCodeEncrypted,
+        private_access_code_iv: body.privateAccessCodeIv,
+        wrapped_tree_key: body.wrappedTreeKey,
+        public_wrap_salt: body.publicWrapSalt,
+        public_wrap_iv: body.publicWrapIv,
         wrapped_owner_keys: body.wrappedOwnerKeys,
         wrap_salt: body.wrapSalt,
         wrap_iv: body.wrapIv,
@@ -253,7 +337,53 @@ async function getTree(id) {
     if (!row) {
         return errorResponse('Tree not found', 404);
     }
+    return jsonResponse(mapPublicTree(row));
+}
+
+async function unlockTree(request) {
+    let body;
+    try {
+        body = await readJson(request);
+    } catch (error) {
+        return errorResponse('Invalid JSON');
+    }
+    let privateCodeHash;
+    try {
+        privateCodeHash = await requestedAccessCodeHash(body, 'private');
+    } catch (error) {
+        return errorResponse('Invalid private access code', 401);
+    }
+    const row = await selectOne(
+        'trees',
+        `private_access_code_hash=eq.${encodeURIComponent(privateCodeHash)}`
+    );
+    if (!row || row.private_access_code_hash !== privateCodeHash) {
+        return errorResponse('Invalid private access code', 401);
+    }
     return jsonResponse(mapTree(row));
+}
+
+async function resolvePublicTree(request) {
+    let body;
+    try {
+        body = await readJson(request);
+    } catch (error) {
+        return errorResponse('Invalid JSON');
+    }
+    let publicCodeHash;
+    try {
+        publicCodeHash = await requestedAccessCodeHash(body, 'public');
+    } catch (error) {
+        return errorResponse('Invalid public access code', 401);
+    }
+    const row = await selectOne(
+        'trees',
+        `public_access_code_hash=eq.${encodeURIComponent(publicCodeHash)}`
+    );
+    if (!row || row.public_access_code_hash !== publicCodeHash) {
+        return errorResponse('Invalid public access code', 404);
+    }
+    return jsonResponse(mapPublicTree(row));
 }
 
 async function updateTree(request, id) {
@@ -348,8 +478,18 @@ async function createGift(request) {
         !validText(body.ciphertext) || !validText(body.iv, 128)) {
         return errorResponse('Invalid encrypted gift payload');
     }
-    if (!await getTreeRow(body.treeId)) {
+    let publicCodeHash;
+    try {
+        publicCodeHash = await requestedAccessCodeHash(body, 'public');
+    } catch (error) {
+        return errorResponse('Invalid public access code', 401);
+    }
+    const tree = await getTreeRow(body.treeId);
+    if (!tree) {
         return errorResponse('Tree not found', 404);
+    }
+    if (!tree.public_access_code_hash || tree.public_access_code_hash !== publicCodeHash) {
+        return errorResponse('Invalid public access code', 401);
     }
     const id = randomId(16);
     const createdAt = new Date().toISOString();
@@ -384,6 +524,12 @@ async function handleRequest(request) {
         }
         if (path === '/trees' && request.method === 'POST') {
             return await createTree(request);
+        }
+        if ((path === '/gift-context' || path === '/trees/resolve') && request.method === 'POST') {
+            return await resolvePublicTree(request);
+        }
+        if (path === '/trees/unlock' && request.method === 'POST') {
+            return await unlockTree(request);
         }
         if (path === '/gifts' && request.method === 'POST') {
             return await createGift(request);

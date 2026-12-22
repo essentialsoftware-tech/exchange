@@ -243,6 +243,34 @@
     font-size: 37px;
 }
 
+.gift-code-entry {
+    margin-bottom: 26px;
+}
+
+.gift-code-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.gift-code-row input {
+    min-width: 0;
+    flex: 1;
+    letter-spacing: .04em;
+}
+
+.gift-code-row .btn {
+    flex: none;
+    min-height: 38px;
+}
+
+.gift-code-help {
+    margin-top: 9px;
+    color: var(--muted);
+    font-size: 9px;
+    line-height: 1.5;
+}
+
 .gift-form {
     display: flex;
     flex-direction: column;
