@@ -90,6 +90,7 @@ const context = vm.createContext({
 
 let source = readFileSync(new URL('../api/index.js', import.meta.url), 'utf8');
 source = source.replace(/^import .*$/m, '');
+source = source.replace(/export \{[\s\S]*?\};\s*/, '');
 source = source.replace('export default { fetch: handleRequest };', 'globalThis.handleRequest = handleRequest;');
 vm.runInContext(source, context);
 const handler = vm.runInContext('handleRequest', context);
