@@ -36,8 +36,3 @@ create table if not exists public.sessions (
 create index if not exists idx_gifts_tree_id on public.gifts(tree_id);
 create index if not exists idx_challenges_tree_id on public.challenges(tree_id);
 create index if not exists idx_sessions_tree_id on public.sessions(tree_id);
-
-alter table public.trees enable row level security;
-alter table public.gifts enable row level security;
-alter table public.challenges enable row level security;
-alter table public.sessions enable row level security;

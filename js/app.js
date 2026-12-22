@@ -773,10 +773,10 @@ async function shareTree() {
             secureSession = null;
         }
         if (hadSecureTree || secureSession) {
-            showToast('No se pudo actualizar el árbol en Supabase; introduce tu código privado', 'error');
+            showToast('No se pudo actualizar el árbol en el servidor; introduce tu código privado', 'error');
             return;
         }
-        showToast('No se pudo guardar en Supabase; se usará el modo local', 'error');
+        showToast('No se pudo guardar en el servidor; se usará el modo local', 'error');
         shareUrl = getLocalGiftUrl().toString();
     }
     await presentShareUrl(shareUrl);

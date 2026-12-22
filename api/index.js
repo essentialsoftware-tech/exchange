@@ -1,3 +1,5 @@
+import { selectOne, selectRows, insertRow, updateRow, deleteRow } from './db.js';
+
 const encoder = new TextEncoder();
 const sessionDuration = 60 * 60 * 1000;
 const challengeDuration = 5 * 60 * 1000;
@@ -172,71 +174,8 @@ async function readJson(request) {
     return JSON.parse(text);
 }
 
-async function dbRequest(path, options = {}) {
-    const url = Deno.env.get('SUPABASE_URL');
-    const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!url || !key) {
-        throw new Error('Supabase environment is not configured');
-    }
-    const response = await fetch(`${url}/rest/v1/${path}`, {
-        method: options.method || 'GET',
-        headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`,
-            'Content-Type': 'application/json',
-            ...options.headers
-        },
-        body: options.body
-    });
-    const text = await response.text();
-    let data = null;
-    if (text) {
-        try {
-            data = JSON.parse(text);
-        } catch (error) {
-            data = text;
-        }
-    }
-    if (!response.ok) {
-        throw new Error(`Database request failed (${response.status})`);
-    }
-    return data;
-}
-
-async function selectOne(table, query) {
-    const rows = await dbRequest(`${table}?${query}&select=*`);
-    return Array.isArray(rows) && rows.length ? rows[0] : null;
-}
-
-async function selectRows(table, query) {
-    const rows = await dbRequest(`${table}?${query}&select=*`);
-    return Array.isArray(rows) ? rows : [];
-}
-
-async function insertRow(table, row) {
-    const result = await dbRequest(table, {
-        method: 'POST',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(row)
-    });
-    return Array.isArray(result) ? result[0] : result;
-}
-
-async function updateRow(table, query, row) {
-    const result = await dbRequest(`${table}?${query}`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify(row)
-    });
-    return Array.isArray(result) ? result : [];
-}
-
-async function deleteRow(table, query) {
-    await dbRequest(`${table}?${query}`, { method: 'DELETE' });
-}
-
 async function getTreeRow(id) {
-    return selectOne('trees', `id=eq.${encodeURIComponent(id)}`);
+    return selectOne('trees', { id });
 }
 
 async function importEcdsaPublicKey(encoded) {
@@ -286,7 +225,7 @@ async function requireSession(request, treeId) {
         return false;
     }
     const tokenHash = await hashToken(authorization.slice(7));
-    const session = await selectOne('sessions', `token_hash=eq.${encodeURIComponent(tokenHash)}`);
+    const session = await selectOne('sessions', { token_hash: tokenHash });
     return Boolean(session && session.tree_id === treeId && Number(session.expires_at) > Date.now());
 }
 
@@ -353,10 +292,7 @@ async function unlockTree(request) {
     } catch (error) {
         return errorResponse('Invalid private access code', 401);
     }
-    const row = await selectOne(
-        'trees',
-        `private_access_code_hash=eq.${encodeURIComponent(privateCodeHash)}`
-    );
+    const row = await selectOne('trees', { private_access_code_hash: privateCodeHash });
     if (!row || row.private_access_code_hash !== privateCodeHash) {
         return errorResponse('Invalid private access code', 401);
     }
@@ -376,10 +312,7 @@ async function resolvePublicTree(request) {
     } catch (error) {
         return errorResponse('Invalid public access code', 401);
     }
-    const row = await selectOne(
-        'trees',
-        `public_access_code_hash=eq.${encodeURIComponent(publicCodeHash)}`
-    );
+    const row = await selectOne('trees', { public_access_code_hash: publicCodeHash });
     if (!row || row.public_access_code_hash !== publicCodeHash) {
         return errorResponse('Invalid public access code', 404);
     }
@@ -399,7 +332,7 @@ async function updateTree(request, id) {
     if (!body || !validText(body.treeCiphertext) || !validText(body.treeIv, 128)) {
         return errorResponse('Invalid encrypted tree payload');
     }
-    const rows = await updateRow('trees', `id=eq.${encodeURIComponent(id)}`, {
+    const rows = await updateRow('trees', { id }, {
         tree_ciphertext: body.treeCiphertext,
         tree_iv: body.treeIv,
         updated_at: new Date().toISOString()
@@ -436,10 +369,7 @@ async function verifyChallenge(request, id) {
     if (!body || typeof body.challengeId !== 'string' || !validText(body.signature, 1024)) {
         return errorResponse('Invalid challenge response');
     }
-    const challenge = await selectOne(
-        'challenges',
-        `id=eq.${encodeURIComponent(body.challengeId)}&tree_id=eq.${encodeURIComponent(id)}`
-    );
+    const challenge = await selectOne('challenges', { id: body.challengeId, tree_id: id });
     if (!challenge || Number(challenge.expires_at) <= Date.now()) {
         return errorResponse('Invalid or expired challenge', 401);
     }
@@ -448,7 +378,7 @@ async function verifyChallenge(request, id) {
         return errorResponse('Tree not found', 404);
     }
     const valid = await verifySignature(tree.public_ecdsa_key, challenge.nonce, body.signature);
-    await deleteRow('challenges', `id=eq.${encodeURIComponent(challenge.id)}`);
+    await deleteRow('challenges', { id: challenge.id });
     if (!valid) {
         return errorResponse('Invalid signature', 401);
     }
@@ -463,7 +393,7 @@ async function listGifts(request, id) {
     if (!canOpenGifts()) {
         return errorResponse('Gifts can be opened on December 25 and January 6', 403);
     }
-    const rows = await selectRows('gifts', `tree_id=eq.${encodeURIComponent(id)}&order=created_at.asc`);
+    const rows = await selectRows('gifts', { tree_id: id }, 'created_at asc');
     return jsonResponse({ gifts: rows.map(mapGift) });
 }
 
@@ -510,12 +440,8 @@ async function handleRequest(request) {
     }
     const url = new URL(request.url);
     let path = url.pathname;
-    const functionPrefix = '/functions/v1/api';
-    if (path.startsWith(functionPrefix)) {
-        path = path.slice(functionPrefix.length) || '/';
-    }
-    if (path.startsWith('/api/')) {
-        path = path.slice(4);
+    if (path.startsWith('/api')) {
+        path = path.slice(4) || '/';
     }
 
     try {
@@ -560,6 +486,4 @@ async function handleRequest(request) {
     }
 }
 
-if (typeof Deno !== 'undefined') {
-    Deno.serve(handleRequest);
-}
+export default handleRequest;

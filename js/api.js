@@ -1,14 +1,8 @@
 (() => {
     const root = globalThis;
-    const meta = typeof document !== 'undefined'
-        ? document.querySelector('meta[name="supabase-api"]')
-        : null;
-    const apiBase = String(root.SUPABASE_API_URL || meta?.content || '').replace(/\/+$/, '');
+    const apiBase = String(root.EXCHANGE_API_URL || '/api').replace(/\/+$/, '');
 
     async function request(path, options = {}) {
-        if (!apiBase) {
-            throw new Error('Supabase no está configurado');
-        }
         const headers = { ...options.headers };
         if (options.body !== undefined) {
             headers['Content-Type'] = 'application/json';
