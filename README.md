@@ -150,8 +150,8 @@ Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de dato
 
 ### Comportamiento al compartir
 
-- En HTTPS, un fallo de la API se muestra como error y no genera silenciosamente un enlace local.
-- En la demo local servida por HTTP, si no hay backend disponible, la app conserva el fallback al modo local.
+- Si el servidor no responde al crear o compartir un árbol nuevo, la app avisa y usa el modo local de forma consistente.
+- Si ya existe un árbol seguro, el fallo de actualización sigue pidiendo el código privado de propietario.
 - Las respuestas del servidor que no son JSON se rechazan para evitar sesiones de propietario inválidas.
 
 ### Códigos de acceso

@@ -793,12 +793,7 @@ async function shareTree() {
             showToast('No se pudo actualizar el árbol en el servidor; introduce tu código privado', 'error');
             return;
         }
-        if (window.location.protocol === 'https:') {
-            const detail = error.status ? ` (${error.status})` : '';
-            showToast(`No se pudo guardar en el servidor${detail}. Revisa la conexión y vuelve a intentarlo.`, 'error');
-            return;
-        }
-        showToast('No se pudo guardar en el servidor; se usará el modo local', 'error');
+        showToast('El servidor no está disponible; se usará el modo local', 'info');
         shareUrl = getLocalGiftUrl().toString();
     }
     await presentShareUrl(shareUrl);
