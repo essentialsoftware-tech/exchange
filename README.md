@@ -36,8 +36,8 @@ Para configurar el proyecto remoto, sigue [supabase/README.md](supabase/README.m
 
 ## Experiencia de usuario
 
-- Sistema visual **Material 3 Expressive** con tokens tonales, chips, tarjetas redondeadas y motion spring.
-- Tipografía **Xmind** de Google Fonts en toda la interfaz.
+- Sistema visual cálido y editorial, con superficies de papel, tokens tonales y motion suave.
+- Tipografía **Fraunces** para los títulos y **Nunito Sans** para el texto, con una paleta de crema, terracota y salvia.
 - Modelos 3D interactivos para el árbol y las cajas de regalo, con rotación arrastrable y adaptación a la pantalla.
 - Personalización de cada regalo con color de caja, color de lazo y tamaño; el estilo se cifra junto con el mensaje en el modo seguro.
 - Tres tipos de árbol, ocho colores, ornamentos, luces, remates, fondos y nieve.
@@ -70,7 +70,8 @@ create.html                        Editor del árbol
 gift.html                          Formulario de regalos
 css/styles.css                     Estilo base y editor
 css/pages.css                      Landing, regalos y mejoras de UI
-css/material-expressive.css        Tokens y componentes Material 3 Expressive
+css/material-expressive.css        Tokens y componentes base
+css/cozy.css                       Tema visual cálido y editorial
 js/app.js                          Renderizado, controles y sesión segura
 js/scene3d.js                      Escenas 3D de árbol y regalos
 js/gift-style.js                   Opciones de color, lazo y tamaño de los regalos
@@ -100,7 +101,7 @@ supabase/                          Migrations, Edge Function y configuración
 - Three.js para modelos 3D, con fallback SVG
 - Web Crypto API para E2EE
 - Supabase Postgres, RLS y Edge Functions
-- Google Fonts: Xmind
+- Google Fonts: Fraunces y Nunito Sans
 - `localStorage` para el demo local
 
 ## Verificación

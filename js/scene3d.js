@@ -11,8 +11,8 @@
     function makeMaterial(color, options = {}) {
         return new THREE.MeshStandardMaterial({
             color: new THREE.Color(color),
-            roughness: .65,
-            metalness: .05,
+            roughness: .78,
+            metalness: .02,
             ...options
         });
     }
@@ -88,12 +88,12 @@
         container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
-        scene.add(new THREE.AmbientLight(0xffffff, .78));
-        const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+        scene.add(new THREE.AmbientLight(0xfff4e6, .82));
+        const keyLight = new THREE.DirectionalLight(0xfff1dd, 1.05);
         keyLight.position.set(4, 8, 6);
         keyLight.castShadow = true;
         scene.add(keyLight);
-        const fillLight = new THREE.DirectionalLight(0xffdf9b, .45);
+        const fillLight = new THREE.DirectionalLight(0xffd3a0, .55);
         fillLight.position.set(-4, 2, -4);
         scene.add(fillLight);
 
@@ -163,8 +163,8 @@
     }
 
     function addPlatform(group) {
-        addMesh(group, new THREE.CylinderGeometry(2.5, 2.65, .18, 64), makeMaterial('#dfe7dc', { roughness: .9 }), [0, -2.25, 0]);
-        addMesh(group, new THREE.CylinderGeometry(2.35, 2.35, .08, 64), makeMaterial('#f8f9f4', { roughness: .85 }), [0, -2.12, 0]);
+        addMesh(group, new THREE.CylinderGeometry(2.5, 2.65, .18, 64), makeMaterial('#e4d5c2', { roughness: .9 }), [0, -2.25, 0]);
+        addMesh(group, new THREE.CylinderGeometry(2.35, 2.35, .08, 64), makeMaterial('#fff8ec', { roughness: .85 }), [0, -2.12, 0]);
     }
 
     function addTree(group, config) {
@@ -273,10 +273,10 @@
                 group,
                 geometry,
                 makeMaterial('#c49a45', {
-                    metalness: .65,
-                    roughness: .25,
-                    emissive: new THREE.Color('#7a5900'),
-                    emissiveIntensity: .25
+                    metalness: .45,
+                    roughness: .35,
+                    emissive: new THREE.Color('#8a5a2b'),
+                    emissiveIntensity: .18
                 }),
                 [0, topY, 0]
             );
