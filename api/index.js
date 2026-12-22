@@ -439,8 +439,12 @@ async function handleRequest(request) {
         return new Response(null, { status: 204, headers: corsHeaders });
     }
     const url = new URL(request.url);
-    let path = url.pathname;
-    if (path.startsWith('/api')) {
+    const rewrittenPath = url.searchParams.get('__path');
+    if (rewrittenPath !== null && (!rewrittenPath || rewrittenPath.includes('..') || !/^[A-Za-z0-9_/-]+$/.test(rewrittenPath))) {
+        return errorResponse('Not found', 404);
+    }
+    let path = rewrittenPath ? `/${rewrittenPath.replace(/^\/+/, '')}` : url.pathname;
+    if (path === '/api' || path.startsWith('/api/')) {
         path = path.slice(4) || '/';
     }
 
