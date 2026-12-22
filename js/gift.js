@@ -12,15 +12,25 @@
     const messageCount = document.getElementById('messageCount');
     const confirmation = document.getElementById('giftConfirmation');
     const treeNameElement = document.getElementById('giftTreeName');
+    const codeInput = document.getElementById('giftAccessCode');
+    const loadCodeButton = document.getElementById('loadGiftTreeBtn');
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const requestedCode = (params.get('code') || hashParams.get('code') || '').trim();
+    const legacySecureRequest = params.has('id') || hashParams.has('key');
+    const secureRequest = Boolean(requestedCode) || legacySecureRequest;
     const localTreeName = (params.get('tree') || 'Tu nombre').trim().slice(0, 40) || 'Tu nombre';
     const storageKey = 'abeto-gifts';
     let secureGift = null;
     let secureInitializationError = null;
     let secureGiftStyles = [];
 
-    treeNameElement.textContent = localTreeName;
+    if (codeInput && requestedCode) {
+        codeInput.value = requestedCode;
+    }
+    if (treeNameElement) {
+        treeNameElement.textContent = localTreeName;
+    }
 
     function setConfirmation(message, type = 'info') {
         confirmation.textContent = message;
@@ -55,7 +65,7 @@
         if (!container || !globalThis.ExchangeScene3D) {
             return;
         }
-        if (params.get('id')) {
+        if (secureRequest) {
             globalThis.ExchangeScene3D.renderGifts(secureGiftStyles, container);
             return;
         }
@@ -66,38 +76,62 @@
     renderGiftModels();
     window.addEventListener('storage', renderGiftModels);
 
-    if (!params.get('id') && typeof applySharedTree === 'function') {
+    if (!secureRequest && typeof applySharedTree === 'function') {
         applySharedTree();
     }
 
     async function initializeSecureGift() {
-        const treeId = params.get('id');
-        const treeKeyEncoded = hashParams.get('key');
-        if (!treeId || !treeKeyEncoded) {
-            if (treeId) {
-                throw new Error('Falta la clave del árbol en el enlace');
-            }
+        if (legacySecureRequest) {
+            throw new Error('Los enlaces antiguos ya no son válidos; pide el nuevo código público');
+        }
+        if (!requestedCode) {
             return;
         }
         if (!globalThis.ExchangeCrypto || !globalThis.ExchangeApi) {
             throw new Error('Los módulos seguros no están disponibles');
         }
-        const record = await globalThis.ExchangeApi.getTree(treeId);
-        const treeKey = await globalThis.ExchangeCrypto.importTreeKey(treeKeyEncoded);
+        const publicCodeHash = await globalThis.ExchangeCrypto.hashAccessCode(requestedCode);
+        const record = await globalThis.ExchangeApi.getGiftContext(publicCodeHash);
+        const { treeKey } = await globalThis.ExchangeCrypto.unwrapTreeKey({
+            accessCode: requestedCode,
+            ...record
+        });
         const payload = await globalThis.ExchangeCrypto.decryptTreePayload(record, treeKey);
         if (payload.publicEcdhKey !== record.publicEcdhKey || payload.publicEcdsaKey !== record.publicEcdsaKey) {
             throw new Error('Owner key mismatch');
         }
-        secureGift = { treeId, record, treeKey, payload, recipientPublicKey: payload.publicEcdhKey };
+        secureGift = {
+            treeId: record.id,
+            record,
+            treeKey,
+            payload,
+            recipientPublicKey: record.publicEcdhKey,
+            publicCodeHash
+        };
         if (typeof applyTreePayload === 'function') {
             applyTreePayload(payload);
         }
-        treeNameElement.textContent = payload.ownerName || localTreeName;
+        if (treeNameElement) {
+            treeNameElement.textContent = payload.ownerName || localTreeName;
+        }
     }
 
     const secureInitialization = initializeSecureGift().catch((error) => {
         secureInitializationError = error;
-        setConfirmation('No se pudo cargar el árbol cifrado. Comprueba el enlace y la conexión con Supabase.', 'error');
+        setConfirmation('No se pudo cargar el árbol con ese código público. Compruébalo y prueba de nuevo.', 'error');
+    });
+
+    loadCodeButton?.addEventListener('click', () => {
+        const code = codeInput?.value.trim();
+        if (!code) {
+            setConfirmation('Escribe el código público del árbol.', 'error');
+            return;
+        }
+        const url = new URL(window.location.href);
+        url.search = '';
+        url.searchParams.set('code', code);
+        url.hash = '';
+        window.location.assign(url.toString());
     });
 
     messageInput.addEventListener('input', () => {
@@ -109,19 +143,24 @@
         const name = nameInput.value.trim();
         const message = messageInput.value.trim();
         const style = getGiftStyle();
+        const enteredCode = codeInput?.value.trim();
 
         if (!name || !message) {
             setConfirmation('Escribe tu nombre y un mensaje para continuar.', 'error');
             return;
         }
+        if (enteredCode && enteredCode !== requestedCode) {
+            setConfirmation('Pulsa Abrir árbol para cargar el código público antes de enviar el regalo.', 'error');
+            return;
+        }
         if (secureInitializationError) {
-            setConfirmation('No se puede enviar el regalo porque el árbol cifrado no está disponible.', 'error');
+            setConfirmation('No se puede enviar el regalo porque el árbol no está disponible.', 'error');
             return;
         }
 
         await secureInitialization;
-        if (secureInitializationError) {
-            setConfirmation('No se puede enviar el regalo porque el árbol cifrado no está disponible.', 'error');
+        if (secureInitializationError || (secureRequest && !secureGift)) {
+            setConfirmation('No se puede enviar el regalo porque el árbol no está disponible.', 'error');
             return;
         }
 
@@ -133,6 +172,7 @@
                 );
                 await globalThis.ExchangeApi.createGift({
                     treeId: secureGift.treeId,
+                    publicCodeHash: secureGift.publicCodeHash,
                     ...encrypted
                 });
                 secureGiftStyles.push(style);

@@ -39,6 +39,10 @@
         return bytesToBase64Url(randomBytes(length));
     }
 
+    function formatAccessCode(normalized) {
+        return normalized.match(/.{4}/g).join('-');
+    }
+
     function generateAccessCode() {
         const bytes = randomBytes(15);
         let output = '';
@@ -53,7 +57,7 @@
                 buffer &= (1 << bits) - 1;
             }
         }
-        return output.match(/.{4}/g).join('-');
+        return formatAccessCode(output);
     }
 
     function normalizeAccessCode(accessCode) {
@@ -62,6 +66,14 @@
             throw new Error('Invalid access code');
         }
         return normalized;
+    }
+
+    async function hashAccessCode(accessCode) {
+        const digest = await cryptoProvider().subtle.digest(
+            'SHA-256',
+            encoder.encode(normalizeAccessCode(accessCode))
+        );
+        return bytesToBase64Url(digest);
     }
 
     async function exportKey(format, key) {
@@ -80,27 +92,31 @@
 
     async function generateOwnerMaterial() {
         const subtle = cryptoProvider().subtle;
-        const [ecdhKeyPair, ecdsaKeyPair, treeKey] = await Promise.all([
+        const [ecdhKeyPair, ecdsaKeyPair, treeKey, accessCodeKey] = await Promise.all([
             subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveKey']),
             subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']),
+            subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']),
             subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
         ]);
-        const [publicEcdhKey, publicEcdsaKey, ecdhPrivateKey, ecdsaPrivateKey, treeKeyEncoded] = await Promise.all([
+        const [publicEcdhKey, publicEcdsaKey, ecdhPrivateKey, ecdsaPrivateKey, treeKeyEncoded, accessCodeKeyEncoded] = await Promise.all([
             exportKey('spki', ecdhKeyPair.publicKey),
             exportKey('spki', ecdsaKeyPair.publicKey),
             exportKey('pkcs8', ecdhKeyPair.privateKey),
             exportKey('pkcs8', ecdsaKeyPair.privateKey),
-            exportKey('raw', treeKey)
+            exportKey('raw', treeKey),
+            exportKey('raw', accessCodeKey)
         ]);
         return {
             ecdhKeyPair,
             ecdsaKeyPair,
             treeKey,
+            accessCodeKey,
             publicEcdhKey,
             publicEcdsaKey,
             ecdhPrivateKey,
             ecdsaPrivateKey,
-            treeKeyEncoded
+            treeKeyEncoded,
+            accessCodeKeyEncoded
         };
     }
 
@@ -127,7 +143,7 @@
         );
     }
 
-    async function wrapOwnerKeys({ accessCode, ecdhPrivateKey, ecdsaPrivateKey, treeKey }) {
+    async function wrapOwnerKeys({ accessCode, ecdhPrivateKey, ecdsaPrivateKey, treeKey, accessCodeKey }) {
         const wrapSaltBytes = randomBytes(16);
         const wrapSalt = bytesToBase64Url(wrapSaltBytes);
         const wrappingKey = await deriveWrappingKey(accessCode, wrapSalt);
@@ -135,7 +151,8 @@
             version: 1,
             ecdhPrivateKey: await exportKey('pkcs8', ecdhPrivateKey),
             ecdsaPrivateKey: await exportKey('pkcs8', ecdsaPrivateKey),
-            treeKey: await exportKey('raw', treeKey)
+            treeKey: await exportKey('raw', treeKey),
+            accessCodeKey: accessCodeKey ? await exportKey('raw', accessCodeKey) : undefined
         };
         const wrapIvBytes = randomBytes(12);
         const ciphertext = await cryptoProvider().subtle.encrypt(
@@ -159,7 +176,7 @@
         );
         const bundle = JSON.parse(decoder.decode(plaintext));
         const subtle = cryptoProvider().subtle;
-        const [ecdhPrivateKey, ecdsaPrivateKey, treeKey] = await Promise.all([
+        const imports = [
             subtle.importKey(
                 'pkcs8',
                 base64UrlToBytes(bundle.ecdhPrivateKey),
@@ -181,8 +198,82 @@
                 false,
                 ['encrypt', 'decrypt']
             )
-        ]);
-        return { ecdhPrivateKey, ecdsaPrivateKey, treeKey, treeKeyEncoded: bundle.treeKey };
+        ];
+        if (bundle.accessCodeKey) {
+            imports.push(subtle.importKey(
+                'raw',
+                base64UrlToBytes(bundle.accessCodeKey),
+                { name: 'AES-GCM', length: 256 },
+                false,
+                ['encrypt', 'decrypt']
+            ));
+        }
+        const [ecdhPrivateKey, ecdsaPrivateKey, treeKey, accessCodeKey] = await Promise.all(imports);
+        return {
+            ecdhPrivateKey,
+            ecdsaPrivateKey,
+            treeKey,
+            treeKeyEncoded: bundle.treeKey,
+            accessCodeKey: accessCodeKey || null,
+            accessCodeKeyEncoded: bundle.accessCodeKey || null
+        };
+    }
+
+    async function encryptAccessCode(accessCode, accessCodeKey, purpose) {
+        const iv = randomBytes(12);
+        const ciphertext = await cryptoProvider().subtle.encrypt(
+            {
+                name: 'AES-GCM',
+                iv,
+                additionalData: encoder.encode(`exchange-access-code-v1:${purpose}`)
+            },
+            accessCodeKey,
+            encoder.encode(normalizeAccessCode(accessCode))
+        );
+        return { encrypted: bytesToBase64Url(ciphertext), iv: bytesToBase64Url(iv) };
+    }
+
+    async function decryptAccessCode({ encrypted, iv, accessCodeKey, purpose }) {
+        const plaintext = await cryptoProvider().subtle.decrypt(
+            {
+                name: 'AES-GCM',
+                iv: base64UrlToBytes(iv),
+                additionalData: encoder.encode(`exchange-access-code-v1:${purpose}`)
+            },
+            accessCodeKey,
+            base64UrlToBytes(encrypted)
+        );
+        return formatAccessCode(normalizeAccessCode(decoder.decode(plaintext)));
+    }
+
+    async function wrapTreeKey({ accessCode, treeKey }) {
+        const wrapSaltBytes = randomBytes(16);
+        const wrapSalt = bytesToBase64Url(wrapSaltBytes);
+        const wrappingKey = await deriveWrappingKey(accessCode, wrapSalt);
+        const wrapIvBytes = randomBytes(12);
+        const treeKeyEncoded = await exportKey('raw', treeKey);
+        const ciphertext = await cryptoProvider().subtle.encrypt(
+            { name: 'AES-GCM', iv: wrapIvBytes },
+            wrappingKey,
+            encoder.encode(treeKeyEncoded)
+        );
+        return {
+            wrappedTreeKey: bytesToBase64Url(ciphertext),
+            publicWrapSalt: wrapSalt,
+            publicWrapIv: bytesToBase64Url(wrapIvBytes)
+        };
+    }
+
+    async function unwrapTreeKey({ accessCode, wrappedTreeKey, publicWrapSalt, publicWrapIv }) {
+        const wrappingKey = await deriveWrappingKey(accessCode, publicWrapSalt);
+        const plaintext = await cryptoProvider().subtle.decrypt(
+            { name: 'AES-GCM', iv: base64UrlToBytes(publicWrapIv) },
+            wrappingKey,
+            base64UrlToBytes(wrappedTreeKey)
+        );
+        const treeKeyEncoded = decoder.decode(plaintext);
+        const treeKey = await importTreeKey(treeKeyEncoded);
+        return { treeKey, treeKeyEncoded };
     }
 
     async function encryptTreePayload(payload, treeKey) {
@@ -225,18 +316,30 @@
 
     async function createSecureTree(payload) {
         const material = await generateOwnerMaterial();
-        const accessCode = generateAccessCode();
+        const publicAccessCode = generateAccessCode();
+        let privateAccessCode = generateAccessCode();
+        while (privateAccessCode === publicAccessCode) {
+            privateAccessCode = generateAccessCode();
+        }
         const encryptedTree = await encryptTreePayload({
             ...payload,
             publicEcdhKey: material.publicEcdhKey,
             publicEcdsaKey: material.publicEcdsaKey
         }, material.treeKey);
-        const wrapped = await wrapOwnerKeys({
-            accessCode,
-            ecdhPrivateKey: material.ecdhKeyPair.privateKey,
-            ecdsaPrivateKey: material.ecdsaKeyPair.privateKey,
-            treeKey: material.treeKey
-        });
+        const [publicAccessCodeHash, privateAccessCodeHash, publicEncrypted, privateEncrypted, wrapped, wrappedTree] = await Promise.all([
+            hashAccessCode(publicAccessCode),
+            hashAccessCode(privateAccessCode),
+            encryptAccessCode(publicAccessCode, material.accessCodeKey, 'public'),
+            encryptAccessCode(privateAccessCode, material.accessCodeKey, 'private'),
+            wrapOwnerKeys({
+                accessCode: privateAccessCode,
+                ecdhPrivateKey: material.ecdhKeyPair.privateKey,
+                ecdsaPrivateKey: material.ecdsaKeyPair.privateKey,
+                treeKey: material.treeKey,
+                accessCodeKey: material.accessCodeKey
+            }),
+            wrapTreeKey({ accessCode: publicAccessCode, treeKey: material.treeKey })
+        ]);
         const id = randomId(16);
         const ownerProof = await signChallenge(material.ecdsaKeyPair.privateKey, id);
         const record = {
@@ -244,14 +347,27 @@
             ...encryptedTree,
             publicEcdhKey: material.publicEcdhKey,
             publicEcdsaKey: material.publicEcdsaKey,
+            publicAccessCodeHash,
+            publicAccessCodeEncrypted: publicEncrypted.encrypted,
+            publicAccessCodeIv: publicEncrypted.iv,
+            privateAccessCodeHash,
+            privateAccessCodeEncrypted: privateEncrypted.encrypted,
+            privateAccessCodeIv: privateEncrypted.iv,
+            wrappedTreeKey: wrappedTree.wrappedTreeKey,
+            publicWrapSalt: wrappedTree.publicWrapSalt,
+            publicWrapIv: wrappedTree.publicWrapIv,
             ...wrapped,
             ownerProof
         };
         return {
             id,
-            accessCode,
+            accessCode: privateAccessCode,
+            publicAccessCode,
+            privateAccessCode,
             treeKey: material.treeKey,
             treeKeyEncoded: material.treeKeyEncoded,
+            accessCodeKey: material.accessCodeKey,
+            accessCodeKeyEncoded: material.accessCodeKeyEncoded,
             ecdhPrivateKey: material.ecdhKeyPair.privateKey,
             ecdsaPrivateKey: material.ecdsaKeyPair.privateKey,
             record
@@ -314,12 +430,18 @@
     root.ExchangeCrypto = {
         generateAccessCode,
         normalizeAccessCode,
+        formatAccessCode,
+        hashAccessCode,
         bytesToBase64Url,
         base64UrlToBytes,
         randomId,
         generateOwnerMaterial,
         wrapOwnerKeys,
         unwrapOwnerKeys,
+        encryptAccessCode,
+        decryptAccessCode,
+        wrapTreeKey,
+        unwrapTreeKey,
         encryptTreePayload,
         decryptTreePayload,
         importTreeKey,

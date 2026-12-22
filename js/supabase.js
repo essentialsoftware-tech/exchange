@@ -46,6 +46,27 @@
         getTree(id) {
             return request(`/trees/${encodeURIComponent(id)}`);
         },
+        getGiftContext(publicCodeHash) {
+            return request('/gift-context', {
+                method: 'POST',
+                body: JSON.stringify({ publicCodeHash })
+            });
+        },
+        getTreeByPublicCode(code) {
+            return request('/gift-context', { method: 'POST', body: JSON.stringify({ code }) });
+        },
+        unlockTree(privateCodeHash) {
+            return request('/trees/unlock', {
+                method: 'POST',
+                body: JSON.stringify({ privateCodeHash })
+            });
+        },
+        getOwnerTree(privateCodeHash) {
+            return request('/trees/unlock', {
+                method: 'POST',
+                body: JSON.stringify({ privateCodeHash })
+            });
+        },
         updateTree(id, token, payload) {
             return request(`/trees/${encodeURIComponent(id)}`, {
                 method: 'PUT',

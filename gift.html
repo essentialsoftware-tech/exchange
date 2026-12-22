@@ -51,6 +51,15 @@
                         <h2 class="panel-title">Déjala con cariño</h2>
                     </div>
 
+                    <div class="form-group gift-code-entry">
+                        <label for="giftAccessCode">Código público del árbol</label>
+                        <div class="gift-code-row">
+                            <input id="giftAccessCode" type="text" maxlength="29" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+                            <button class="btn btn-secondary" id="loadGiftTreeBtn" type="button">Abrir árbol</button>
+                        </div>
+                        <p class="gift-code-help">Introduce el código que compartió el propietario para dejar un regalo en la nube.</p>
+                    </div>
+
                     <form class="gift-form" id="giftForm">
                         <div class="form-group">
                             <label for="giftName">Tu nombre</label>
@@ -97,7 +106,7 @@
                     </form>
 
                     <div class="gift-confirmation hidden" id="giftConfirmation" role="status"></div>
-                    <p class="gift-local-note" id="giftLocalNote">El demo local usa tu navegador; los enlaces cifrados usan Supabase.</p>
+                    <p class="gift-local-note" id="giftLocalNote">El demo local usa tu navegador; los regalos en la nube usan el código público y Supabase.</p>
                     <a class="text-button gift-create-link" href="create.html">¿Quieres crear el tuyo? Crea tu árbol</a>
                 </section>
             </div>

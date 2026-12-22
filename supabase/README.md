@@ -5,7 +5,8 @@ Esta carpeta contiene la base de datos Postgres y la Edge Function المستخ�
 ## Estructura
 
 - `migrations/001_initial_schema.sql`: tablas `trees`, `gifts`, `challenges` y `sessions`, índices y RLS activado.
-- `functions/api/index.js`: API de la Edge Function para crear/leer/actualizar árboles cifrados, dejar regalos cifrados y verificar al propietario.
+- `migrations/002_tree_access_codes.sql`: hashes y copias cifradas de los códigos público/privado, clave del árbol envuelta con el código público e índices únicos.
+- `functions/api/index.js`: API de la Edge Function para crear/leer/actualizar árboles cifrados, resolver códigos públicos, dejar regalos cifrados y verificar al propietario con el código privado.
 - `config.toml`: configuración del proyecto y de la función `api`.
 
 ## Aplicar la base de datos
@@ -43,11 +44,20 @@ En `create.html` y `gift.html`, completa el meta tag `supabase-api` con la URL p
 
 El navegador solo necesita esa URL; no necesita la service role key. Si el meta tag está vacío, la app conserva el demo local y avisa cuando se intenta usar el modo seguro.
 
+## Códigos de acceso
+
+- **Público:** se comparte con quien quiere dejar un regalo. El navegador calcula su hash y usa `POST /gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /gifts` exige ese mismo hash público.
+- **Privado:** se usa para editar o ver los regalos. El navegador calcula su hash y usa `POST /trees/unlock`; solo si coincide con el hash almacenado recibe las claves envueltas. Después firma un challenge para obtener la sesión de propietario.
+- Ambos códigos se generan al crear el árbol. Se almacenan cifrados con una clave AES independiente y como hashes SHA-256; nunca se guardan en texto claro. El enlace público no contiene `treeKey` ni la configuración del árbol.
+- Las respuestas públicas no incluyen las claves privadas, los códigos privados ni sus hashes. La actualización y el listado de regalos siguen requiriendo la sesión de propietario.
+
+Los árboles creados antes de la migration `002` no tienen códigos nuevos que se puedan recuperar del ciphertext existente; hay que crearlos de nuevo para usar este flujo.
+
 ## Seguridad
 
 - RLS está activado en todas las tablas y no hay políticas públicas; el acceso se realiza mediante la Edge Function con service role.
-- Los árboles, las claves privadas, los códigos de acceso, los mensajes y el nombre del remitente se cifran en el navegador.
-- La creación y actualización de árboles requiere una firma ECDSA del propietario.
+- Los árboles, las claves privadas, los códigos de acceso, los mensajes y el nombre del remitente se cifran en el navegador; los códigos también se guardan como hashes.
+- La creación y actualización de árboles requiere una firma ECDSA del propietario, y el desbloqueo inicial exige el código privado.
 - Los regalos solo se listan después de verificar un challenge del propietario, una sesión válida y ser el 25 de diciembre o el 6 de enero (00:00 UTC).
 - Los IDs públicos, timestamps y metadatos de la base de datos siguen siendo visibles. Antes de producción añade rate limiting, monitoring y una revisión de seguridad.
 
