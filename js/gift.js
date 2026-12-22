@@ -16,7 +16,10 @@
     const loadCodeButton = document.getElementById('loadGiftTreeBtn');
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
-    const requestedCode = (params.get('code') || hashParams.get('code') || '').trim();
+    const accessCodeUtils = globalThis.ExchangeAccessCode;
+    const requestedCode = accessCodeUtils
+        ? accessCodeUtils.getCodeFromLocation(window.location)
+        : (params.get('code') || hashParams.get('code') || '').trim();
     const legacySecureRequest = params.has('id') || hashParams.has('key');
     const secureRequest = Boolean(requestedCode) || legacySecureRequest;
     const localTreeName = (params.get('tree') || 'Tu nombre').trim().slice(0, 40) || 'Tu nombre';
@@ -26,7 +29,9 @@
     let secureGiftStyles = [];
 
     if (codeInput && requestedCode) {
-        codeInput.value = requestedCode;
+        codeInput.value = accessCodeUtils
+            ? accessCodeUtils.getPublicTreeUrl(requestedCode, window.location.href).toString()
+            : requestedCode;
     }
     if (treeNameElement) {
         treeNameElement.textContent = localTreeName;
@@ -122,15 +127,24 @@
     });
 
     loadCodeButton?.addEventListener('click', () => {
-        const code = codeInput?.value.trim();
-        if (!code) {
-            setConfirmation('Escribe el código público del árbol.', 'error');
+        const input = codeInput?.value.trim();
+        if (!input) {
+            setConfirmation('Escribe el enlace o código público del árbol.', 'error');
             return;
         }
-        const url = new URL(window.location.href);
-        url.search = '';
-        url.searchParams.set('code', code);
-        url.hash = '';
+        const code = accessCodeUtils ? accessCodeUtils.extractCode(input) : input;
+        if (!code || (accessCodeUtils && !accessCodeUtils.formatCode(code))) {
+            setConfirmation('Introduce un enlace o código público válido.', 'error');
+            return;
+        }
+        const url = accessCodeUtils
+            ? accessCodeUtils.getPublicTreeUrl(code, window.location.href)
+            : new URL(window.location.href);
+        if (!accessCodeUtils) {
+            url.search = '';
+            url.searchParams.set('code', code);
+            url.hash = '';
+        }
         window.location.assign(url.toString());
     });
 
@@ -143,14 +157,17 @@
         const name = nameInput.value.trim();
         const message = messageInput.value.trim();
         const style = getGiftStyle();
-        const enteredCode = codeInput?.value.trim();
+        const enteredCodeInput = codeInput?.value.trim();
+        const enteredCode = accessCodeUtils && enteredCodeInput
+            ? accessCodeUtils.extractCode(enteredCodeInput)
+            : enteredCodeInput;
 
         if (!name || !message) {
             setConfirmation('Escribe tu nombre y un mensaje para continuar.', 'error');
             return;
         }
-        if (enteredCode && enteredCode !== requestedCode) {
-            setConfirmation('Pulsa Abrir árbol para cargar el código público antes de enviar el regalo.', 'error');
+        if (enteredCodeInput && (!enteredCode || enteredCode !== requestedCode)) {
+            setConfirmation('Pulsa Abrir árbol para cargar el enlace público antes de enviar el regalo.', 'error');
             return;
         }
         if (secureInitializationError) {

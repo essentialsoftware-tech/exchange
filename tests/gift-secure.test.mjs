@@ -6,6 +6,7 @@ import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
 require('../js/crypto.js');
+require('../js/access-code.js');
 const cryptoApi = globalThis.ExchangeCrypto;
 
 function makeElement(value = '') {
@@ -69,9 +70,10 @@ test('secure gift form shares only the public code and sends its hash', async ()
         },
         window: {
             location: {
-                search: `?code=${encodeURIComponent(created.publicAccessCode)}`,
+                pathname: `/${created.publicAccessCode}`,
+                search: '',
                 hash: '',
-                href: `https://exchange.test/gift.html?code=${encodeURIComponent(created.publicAccessCode)}`,
+                href: `https://exchange.test/${created.publicAccessCode}`,
                 assign() {}
             },
             localStorage: {
@@ -87,6 +89,7 @@ test('secure gift form shares only the public code and sends its hash', async ()
         JSON,
         console,
         ExchangeGiftStyle: { normalize: (style) => style },
+        ExchangeAccessCode: globalThis.ExchangeAccessCode,
         ExchangeCrypto: cryptoApi,
         ExchangeApi: {
             async getGiftContext(hash) {
@@ -103,6 +106,7 @@ test('secure gift form shares only the public code and sends its hash', async ()
     });
     vm.runInContext(readFileSync(new URL('../js/gift.js', import.meta.url), 'utf8'), context);
 
+    assert.strictEqual(elements.giftAccessCode.value, `https://exchange.test/${created.publicAccessCode}`);
     await elements.giftForm.listeners.submit({ preventDefault() {} });
 
     assert.strictEqual(calls[0].type, 'context');
