@@ -44,6 +44,58 @@ En `create.html` y `gift.html`, completa el meta tag `supabase-api` con la URL p
 
 El navegador solo necesita esa URL; no necesita la service role key. Si el meta tag está vacío, la app conserva el demo local y avisa cuando se intenta usar el modo seguro.
 
+## Despliegue en GitHub Pages + Jekyll
+
+GitHub Pages con Jekyll solo publica el frontend estático. La Edge Function debe publicarse por separado en Supabase; no uses una ruta `/functions/v1/api` de GitHub Pages ni `localhost` en producción.
+
+Para el proyecto `watxedhvjdnvnvhvtlan`:
+
+1. Aplica las migrations de la base de datos:
+
+   ```bash
+   supabase link --project-ref watxedhvjdnvnvhvtlan
+   supabase db push
+   ```
+
+   Si la migration `001` ya está aplicada, aplica solamente `002_tree_access_codes.sql`. También puedes ejecutar `001_initial_schema.sql` y `002_tree_access_codes.sql`, en ese orden, desde el SQL Editor de Supabase.
+
+2. Publica la Edge Function con el nombre `api`:
+
+   ```bash
+   supabase functions deploy api --project-ref watxedhvjdnvnvhvtlan
+   ```
+
+   Si no usas el CLI, crea o actualiza en el panel una Edge Function llamada `api` con el contenido de `supabase/functions/api/index.js` y con `verify_jwt = false`.
+
+3. Comprueba que la función responde:
+
+   ```bash
+   curl -fsS https://watxedhvjdnvnvhvtlan.supabase.co/functions/v1/api/health
+   ```
+
+   Debe devolver `{"ok":true}`. Comprueba también el preflight CORS desde el origen de Pages:
+
+   ```bash
+   curl -i -X OPTIONS 'https://watxedhvjdnvnvhvtlan.supabase.co/functions/v1/api/trees' \
+     -H 'Origin: https://essentialsoftware-tech.github.io' \
+     -H 'Access-Control-Request-Method: POST' \
+     -H 'Access-Control-Request-Headers: content-type'
+   ```
+
+   Debe responder `204` con `access-control-allow-origin` y los métodos/cabeceras permitidos.
+
+4. Mantén en `create.html` y `gift.html` la URL pública de la función:
+
+   ```html
+   <meta name="supabase-api" content="https://watxedhvjdnvnvhvtlan.supabase.co/functions/v1/api">
+   ```
+
+   El navegador no necesita la service role key. Si cambias de proyecto, actualiza las dos meta tags y usa el nuevo project ref en los comandos.
+
+5. Fusiona este PR en `main` para que el workflow `Deploy Jekyll with GitHub Pages dependencies preinstalled` publique el frontend en `https://essentialsoftware-tech.github.io/exchange/`. El despliegue de Supabase es independiente y no lo realiza ese workflow.
+
+6. Prueba el flujo completo: crea un árbol, copia el código público, abre `gift.html?code=...` o introduce el código en la página de regalos y deja un regalo. Para editar o ver los regalos, usa el código privado desde **Código de acceso privado**.
+
 ## Códigos de acceso
 
 - **Público:** se comparte con quien quiere dejar un regalo. El navegador calcula su hash y usa `POST /gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /gifts` exige ese mismo hash público.
