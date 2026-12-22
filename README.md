@@ -14,7 +14,7 @@ Incluye un **demo local sin backend** y una integración con **Vercel** (Vercel 
 
 - No necesita base de datos ni configuración.
 - El árbol se renderiza en 3D con Three.js y tiene fallback SVG si la biblioteca no está disponible.
-- El demo local conserva el enlace con la configuración del árbol porque no tiene backend; el modo seguro usa únicamente el código público al compartir.
+- El demo local conserva el enlace con la configuración del árbol porque no tiene backend; el modo seguro comparte un enlace público con la estructura `/CODIGO`.
 - Los regalos del demo se guardan en `localStorage` del navegador que los crea.
 - Los regalos locales no se envían a un servidor ni están disponibles en otros dispositivos.
 - Los regalos pueden dejarse en cualquier fecha, pero sus mensajes solo se abren durante el 25 de diciembre y el 6 de enero, desde las 00:00 UTC de cada día.
@@ -24,8 +24,8 @@ Incluye un **demo local sin backend** y una integración con **Vercel** (Vercel 
 La integración está preparada en `api/` y `migrations/` y requiere un proyecto de Vercel con Vercel Postgres.
 
 - Al crear un árbol, el navegador genera un **código público** y un **código privado** independientes, además de las claves de cifrado.
-- El código público se comparte en el enlace de regalos (`gift.html?code=...`), sin incluir la configuración ni la clave del árbol en la URL. Permite cargar el árbol cifrado y añadir regalos en la nube.
-- El código privado se muestra desde **Código de acceso privado** y es necesario para editar el árbol o ver sus regalos. No se incluye en el enlace público.
+- El código público se comparte como un enlace con la estructura `https://tu-app.app/CODIGO-PUBLICO`, sin incluir la configuración ni la clave del árbol en la URL. Permite cargar el árbol cifrado y añadir regalos en la nube; los enlaces antiguos con `gift.html?code=...` también siguen funcionando.
+- El código privado se muestra desde el menú **Mi árbol → Ver código privado** y es necesario para editar el árbol o ver sus regalos. No se incluye en el enlace público.
 - Los códigos se cifran con una clave AES separada y se guardan también como hashes SHA-256. El servidor comprueba los hashes; el código privado no se envía en texto claro al resolver el acceso de propietario.
 - Las claves privadas del propietario se envuelven con el código privado. El código público solo puede desenvolver la clave necesaria para cifrar regalos, no las claves privadas ni los regalos.
 - Los regalos se cifran para la clave pública del propietario. Crear un regalo exige el hash del código público; actualizar el árbol o listar regalos exige una sesión obtenida con el código privado.
@@ -56,9 +56,9 @@ Para configurar el proyecto en Vercel, sigue la sección [Despliegue en Vercel](
 
 2. Abre [http://localhost:8000](http://localhost:8000).
 3. Ve a **Crear** y personaliza tu árbol.
-4. Pulsa **Guardar y compartir**. En el modo seguro se generarán el código público y el código privado; copia el público para compartir y guarda el privado.
-5. Abre **Regalos** desde el enlace con `code=...`, o introduce el código público en el campo **Código público del árbol**, y escribe tu nombre y mensaje.
-6. Para editar el árbol o ver sus regalos, pulsa **Código de acceso privado** e introduce el código privado.
+4. Pulsa **Guardar y compartir**. En el modo seguro se generarán el enlace público y el código privado; copia el enlace para compartir y guarda el privado.
+5. Abre el enlace público con la estructura `/CODIGO`, o introduce el código público en el campo **Enlace público del árbol**, y escribe tu nombre y mensaje.
+6. Para editar el árbol o ver sus regalos, abre **Mi árbol → Ver código privado** e introduce el código privado si te lo solicita.
 
 ## Estructura del proyecto
 
@@ -76,7 +76,9 @@ js/gift-style.js                   Opciones de color, lazo y tamaño de los rega
 js/crypto.js                       Cifrado E2EE en el navegador
 js/gift-date.js                    Fecha de apertura de los regalos
 js/api.js                          Cliente de la API de Vercel
+js/access-code.js                  Generación y lectura de enlaces públicos /CODIGO
 js/gift.js                         Regalos locales y cifrados
+vercel.json                        Rewrite de /CODIGO a gift.html
 api/index.js                       Serverless Function principal (rutas /api/*)
 api/db.js                          Cliente de Vercel Postgres
 migrations/001_initial_schema.sql  Tablas trees, gifts, challenges, sessions
@@ -140,6 +142,7 @@ vercel --prod
 Vercel detectará automáticamente:
 - El frontend estático (HTML/CSS/JS en la raíz)
 - La Serverless Function en `api/index.js` (rutas `/api/*`)
+- La rewrite de `vercel.json`, que sirve `gift.html` para las URLs `/CODIGO`
 
 ### 4. Variables de entorno
 
@@ -147,7 +150,7 @@ Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de dato
 
 ### Códigos de acceso
 
-- **Público:** se comparte con quien quiere dejar un regalo. El navegador calcula su hash y usa `POST /api/gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /api/gifts` exige ese mismo hash público.
+- **Público:** se comparte como `https://tu-app.app/CODIGO-PUBLICO`. El navegador calcula su hash y usa `POST /api/gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /api/gifts` exige ese mismo hash público.
 - **Privado:** se usa para editar o ver los regalos. El navegador calcula su hash y usa `POST /api/trees/unlock`; solo si coincide con el hash almacenado recibe las claves envueltas. Después firma un challenge para obtener la sesión de propietario.
 - Ambos códigos se generan al crear el árbol. Se almacenan cifrados con una clave AES independiente y como hashes SHA-256; nunca se guardan en texto claro. El enlace público no contiene `treeKey` ni la configuración del árbol.
 - Las respuestas públicas no incluyen las claves privadas, los códigos privados ni sus hashes. La actualización y el listado de regalos siguen requiriendo la sesión de propietario.
@@ -183,6 +186,7 @@ node --check js/gift-style.js
 node --check js/crypto.js
 node --check js/gift-date.js
 node --check js/api.js
+node --check js/access-code.js
 node --check api/index.js
 node --check api/db.js
 ```

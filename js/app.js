@@ -478,9 +478,13 @@ function getGiftUrl() {
     if (!secureSession.publicAccessCode) {
         throw new Error('Public access code is not available');
     }
-    const giftUrl = new URL('gift.html', window.location.href);
-    giftUrl.searchParams.set('code', secureSession.publicAccessCode);
-    return giftUrl;
+    if (!globalThis.ExchangeAccessCode) {
+        throw new Error('Access code URL module is not loaded');
+    }
+    return globalThis.ExchangeAccessCode.getPublicTreeUrl(
+        secureSession.publicAccessCode,
+        window.location.href
+    );
 }
 
 function applySharedTree() {
@@ -624,7 +628,7 @@ function showDialog(title, buildContent) {
     });
 }
 
-function appendAccessCodeField(card, labelText, code, description) {
+function appendAccessCodeField(card, labelText, code, description, copyLabel = 'Copiar código', copiedMessage = 'Código copiado') {
     const explanation = document.createElement('p');
     explanation.textContent = description;
     const label = document.createElement('label');
@@ -636,25 +640,35 @@ function appendAccessCodeField(card, labelText, code, description) {
     const copy = document.createElement('button');
     copy.className = 'btn btn-primary';
     copy.type = 'button';
-    copy.textContent = 'Copiar código';
-    copy.addEventListener('click', () => copyTreeLink('Código copiado', code));
+    copy.textContent = copyLabel;
+    copy.addEventListener('click', () => copyTreeLink(copiedMessage, code));
     card.append(explanation, label, input, copy);
 }
 
 function showOwnerRecovery(publicAccessCode, privateAccessCode) {
+    const publicUrl = globalThis.ExchangeAccessCode
+        .getPublicTreeUrl(publicAccessCode, window.location.href)
+        .toString();
     showDialog('Guarda tus códigos de acceso', (card) => {
         const explanation = document.createElement('p');
-        explanation.textContent = 'El código público sirve para dejar regalos. El privado es necesario para editar el árbol o ver sus regalos; guárdalo en un lugar seguro.';
+        explanation.textContent = 'El enlace público sirve para dejar regalos. El código privado es necesario para editar el árbol o ver sus regalos; guárdalo en un lugar seguro.';
         card.appendChild(explanation);
-        appendAccessCodeField(card, 'Código público para compartir', publicAccessCode, 'Compártelo para que otras personas puedan añadir regalos en la nube.');
+        appendAccessCodeField(card, 'Enlace público para compartir', publicUrl, 'Comparte este enlace para que otras personas puedan añadir regalos en la nube.', 'Copiar enlace', 'Enlace copiado');
         appendAccessCodeField(card, 'Código privado de propietario', privateAccessCode, 'No lo compartas. Se necesita para editar el árbol y abrir sus regalos.');
     });
 }
 
-function showPrivateAccessCode() {
+async function showPrivateAccessCode() {
     if (!secureSession?.privateAccessCode) {
-        unlockOwnerTree().catch((error) => showToast(error.message || 'No se pudo verificar el código', 'error'));
-        return;
+        try {
+            const unlocked = await unlockOwnerTree();
+            if (!unlocked) {
+                return;
+            }
+        } catch (error) {
+            showToast(error.message || 'No se pudo verificar el código', 'error');
+            return;
+        }
     }
     showDialog('Código privado del árbol', (card) => {
         appendAccessCodeField(
@@ -738,7 +752,7 @@ async function presentShareUrl(shareUrl) {
         try {
             await navigator.share({
                 title: 'Mi árbol de Navidad',
-                text: 'Usa el código público para dejarme un regalo en mi árbol de Navidad',
+                text: 'Usa el enlace público para dejarme un regalo en mi árbol de Navidad',
                 url: shareUrl
             });
             return;
@@ -748,7 +762,7 @@ async function presentShareUrl(shareUrl) {
             }
         }
     }
-    await copyTreeLink('Enlace con el código público copiado. ¡Comparte tu árbol!', shareUrl);
+    await copyTreeLink('Enlace público copiado. ¡Comparte tu árbol!', shareUrl);
 }
 
 async function shareTree() {
@@ -814,8 +828,9 @@ function showToast(message, type = 'info') {
 function init() {
     const giftParams = new URLSearchParams(window.location.search);
     const giftHashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const pathCode = globalThis.ExchangeAccessCode?.getCodeFromLocation(window.location) || '';
     const secureGiftRequest = document.body.classList.contains('gift-page') &&
-        (giftParams.has('code') || giftHashParams.has('code') || giftParams.has('id') || giftHashParams.has('key'));
+        (pathCode || giftParams.has('code') || giftHashParams.has('code') || giftParams.has('id') || giftHashParams.has('key'));
     if (!secureGiftRequest) {
         generateTree();
         setBackground();
@@ -826,8 +841,14 @@ function init() {
     document.getElementById('randomizeBtn')?.addEventListener('click', randomizeTree);
     document.getElementById('resetBtn')?.addEventListener('click', resetTree);
     document.getElementById('downloadBtn')?.addEventListener('click', shareTree);
-    document.getElementById('accessBtn')?.addEventListener('click', showPrivateAccessCode);
-    document.getElementById('openGiftsBtn')?.addEventListener('click', openOwnerGifts);
+    document.getElementById('accessBtn')?.addEventListener('click', (event) => {
+        event.currentTarget.closest('details')?.removeAttribute('open');
+        showPrivateAccessCode();
+    });
+    document.getElementById('openGiftsBtn')?.addEventListener('click', (event) => {
+        event.currentTarget.closest('details')?.removeAttribute('open');
+        openOwnerGifts();
+    });
     document.getElementById('fullscreenBtn')?.addEventListener('click', toggleFullscreen);
     window.addEventListener('storage', updateGiftCount);
 }

@@ -209,6 +209,66 @@ button {
     margin-top: 22px;
 }
 
+.owner-menu {
+    position: relative;
+}
+
+.owner-menu summary {
+    cursor: pointer;
+    list-style: none;
+    text-decoration: none;
+}
+
+.owner-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.owner-menu summary::after {
+    content: ' ▾';
+}
+
+.site-owner-menu > summary {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.site-owner-menu > summary:hover {
+    color: var(--ink);
+}
+
+.site-owner-menu .owner-menu-panel {
+    right: 0;
+    left: auto;
+}
+
+.owner-menu-panel {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 190px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    box-shadow: 0 12px 30px rgba(48, 54, 48, .16);
+}
+
+.owner-menu-panel .text-button {
+    padding: 8px 10px;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.owner-menu-panel .text-button:hover {
+    border-radius: 8px;
+    background: var(--surface-container);
+}
+
 .btn {
     display: inline-flex;
     align-items: center;
