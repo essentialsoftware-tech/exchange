@@ -490,4 +490,18 @@ async function handleRequest(request) {
     }
 }
 
+export {
+    createTree,
+    getTree,
+    unlockTree,
+    resolvePublicTree,
+    updateTree,
+    createChallenge,
+    verifyChallenge,
+    listGifts,
+    createGift,
+    jsonResponse,
+    errorResponse
+};
+
 export default { fetch: handleRequest };

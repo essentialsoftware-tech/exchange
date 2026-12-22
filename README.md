@@ -78,8 +78,16 @@ js/gift-date.js                    Fecha de apertura de los regalos
 js/api.js                          Cliente de la API de Vercel
 js/access-code.js                  Generación y lectura de enlaces públicos /CODIGO
 js/gift.js                         Regalos locales y cifrados
-vercel.json                        Rewrites de /api/* y de enlaces públicos /CODIGO
-api/index.js                       Serverless Function principal (rutas /api/*)
+vercel.json                        Rewrite de enlaces públicos /CODIGO
+api/index.js                       Handler compartido y lógica de dominio
+api/trees.js                       POST /api/trees
+api/tree.js                        GET/PUT /api/tree?id=...
+api/gifts.js                       POST/GET /api/gifts
+api/gift-context.js                POST /api/gift-context
+api/unlock.js                      POST /api/unlock
+api/challenge.js                   POST /api/challenge?treeId=...
+api/verify.js                      POST /api/verify?treeId=...
+api/health.js                      GET /api/health
 api/db.js                          Cliente de Vercel Postgres
 migrations/001_initial_schema.sql  Tablas trees, gifts, challenges, sessions
 migrations/002_tree_access_codes.sql  Códigos de acceso público/privado
@@ -141,7 +149,7 @@ vercel --prod
 
 Vercel detectará automáticamente:
 - El frontend estático (HTML/CSS/JS en la raíz)
-- La Serverless Function en `api/index.js`, con la rewrite `/api/*` -> `/api?__path=:path*` configurada en `vercel.json`
+- Los endpoints Serverless Function planos en `api/` para árboles, regalos, contexto, desbloqueo, challenges y health
 - La rewrite de `vercel.json`, que sirve `gift.html` para las URLs `/CODIGO`
 
 ### 4. Variables de entorno
@@ -150,13 +158,14 @@ Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de dato
 
 ### Enrutado de la API
 
-- La rewrite conserva la ruta original en `__path`; el handler la utiliza para enrutar `/trees`, `/gifts`, `/gift-context` y las demás rutas sin perder segmentos.
+- El frontend usa endpoints GET/POST planos: `/api/trees`, `/api/tree?id=...`, `/api/gifts`, `/api/gift-context`, `/api/unlock`, `/api/challenge` y `/api/verify`.
+- No se depende de una rewrite dinámica para conservar los segmentos de las rutas.
 - Las respuestas del servidor que no son JSON se rechazan para evitar sesiones de propietario inválidas.
 
 ### Códigos de acceso
 
 - **Público:** se comparte como `https://tu-app.app/CODIGO-PUBLICO`. El navegador calcula su hash y usa `POST /api/gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /api/gifts` exige ese mismo hash público.
-- **Privado:** se usa para editar o ver los regalos. El navegador calcula su hash y usa `POST /api/trees/unlock`; solo si coincide con el hash almacenado recibe las claves envueltas. Después firma un challenge para obtener la sesión de propietario.
+- **Privado:** se usa para editar o ver los regalos. El navegador calcula su hash y usa `POST /api/unlock`; solo si coincide con el hash almacenado recibe las claves envueltas. Después firma un challenge para obtener la sesión de propietario.
 - Ambos códigos se generan al crear el árbol. Se almacenan cifrados con una clave AES independiente y como hashes SHA-256; nunca se guardan en texto claro. El enlace público no contiene `treeKey` ni la configuración del árbol.
 - Las respuestas públicas no incluyen las claves privadas, los códigos privados ni sus hashes. La actualización y el listado de regalos siguen requiriendo la sesión de propietario.
 
@@ -192,8 +201,7 @@ node --check js/crypto.js
 node --check js/gift-date.js
 node --check js/api.js
 node --check js/access-code.js
-node --check api/index.js
-node --check api/db.js
+for file in api/*.js; do node --check "$file"; done
 ```
 
 Ejecuta las pruebas de E2EE y de la API:

@@ -44,7 +44,7 @@
             return request('/trees', { method: 'POST', body: JSON.stringify(record) });
         },
         getTree(id) {
-            return request(`/trees/${encodeURIComponent(id)}`);
+            return request(`/tree?id=${encodeURIComponent(id)}`);
         },
         getGiftContext(publicCodeHash) {
             return request('/gift-context', {
@@ -56,38 +56,38 @@
             return request('/gift-context', { method: 'POST', body: JSON.stringify({ code }) });
         },
         unlockTree(privateCodeHash) {
-            return request('/trees/unlock', {
+            return request('/unlock', {
                 method: 'POST',
                 body: JSON.stringify({ privateCodeHash })
             });
         },
         getOwnerTree(privateCodeHash) {
-            return request('/trees/unlock', {
+            return request('/unlock', {
                 method: 'POST',
                 body: JSON.stringify({ privateCodeHash })
             });
         },
         updateTree(id, token, payload) {
-            return request(`/trees/${encodeURIComponent(id)}`, {
+            return request(`/tree?id=${encodeURIComponent(id)}`, {
                 method: 'PUT',
                 headers: authorized(token),
                 body: JSON.stringify(payload)
             });
         },
         createChallenge(id) {
-            return request(`/trees/${encodeURIComponent(id)}/challenge`, {
+            return request(`/challenge?treeId=${encodeURIComponent(id)}`, {
                 method: 'POST',
                 body: '{}'
             });
         },
         verifyChallenge(id, payload) {
-            return request(`/trees/${encodeURIComponent(id)}/verify`, {
+            return request(`/verify?treeId=${encodeURIComponent(id)}`, {
                 method: 'POST',
                 body: JSON.stringify(payload)
             });
         },
         listGifts(id, token) {
-            return request(`/trees/${encodeURIComponent(id)}/gifts`, {
+            return request(`/gifts?treeId=${encodeURIComponent(id)}`, {
                 headers: authorized(token)
             });
         },
