@@ -14,15 +14,21 @@
         });
         const text = await response.text();
         let data = {};
+        let invalidJson = false;
         if (text) {
             try {
                 data = JSON.parse(text);
             } catch (error) {
-                data = {};
+                invalidJson = true;
             }
         }
         if (!response.ok) {
             const failure = new Error(data.error || `Request failed (${response.status})`);
+            failure.status = response.status;
+            throw failure;
+        }
+        if (invalidJson) {
+            const failure = new Error(`Request returned invalid JSON (${response.status})`);
             failure.status = response.status;
             throw failure;
         }
