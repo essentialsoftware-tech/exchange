@@ -176,3 +176,19 @@ const decryptedUpdated = await cryptoApi.decryptTreePayload(updatedRecord.data, 
 assert.strictEqual(decryptedUpdated.ownerName, 'Lucía Actualizada');
 
 });
+
+test('Supabase Edge Function opens gifts on Christmas and Three Kings Day', () => {
+    const canOpenGifts = vm.runInContext('canOpenGifts', context);
+    const cases = [
+        ['2026-12-24T23:59:59.999Z', false],
+        ['2026-12-25T00:00:00.000Z', true],
+        ['2026-12-26T00:00:00.000Z', false],
+        ['2027-01-05T23:59:59.999Z', false],
+        ['2027-01-06T00:00:00.000Z', true],
+        ['2027-01-07T00:00:00.000Z', false]
+    ];
+
+    for (const [date, expected] of cases) {
+        assert.strictEqual(canOpenGifts(new RealDate(date)), expected, date);
+    }
+});
