@@ -25,58 +25,48 @@ function setCurrentTime(value) {
     currentTime = RealDate.parse(value);
 }
 
-function matches(row, params) {
-    for (const [key, value] of params) {
-        if (key === 'select' || key === 'order') continue;
-        if (value.startsWith('eq.') && String(row[key]) !== value.slice(3)) return false;
+function matches(row, conditions) {
+    for (const [key, value] of Object.entries(conditions)) {
+        if (String(row[key]) !== String(value)) return false;
     }
     return true;
 }
 
-async function mockFetch(input, options = {}) {
-    const url = new URL(input);
-    const table = url.pathname.split('/').pop();
-    const method = options.method || 'GET';
-    if (!tables[table]) throw new Error(`Unknown table ${table}`);
-    if (method === 'GET') {
-        const rows = tables[table].filter((row) => matches(row, url.searchParams));
-        return new Response(JSON.stringify(rows), { status: 200 });
-    }
-    if (method === 'POST') {
-        const row = JSON.parse(options.body);
+const dbMock = {
+    async selectOne(table, conditions) {
+        return tables[table].find((row) => matches(row, conditions)) || null;
+    },
+    async selectRows(table, conditions = {}, orderBy = null) {
+        let rows = tables[table].filter((row) => matches(row, conditions));
+        if (orderBy) {
+            const [column, direction] = orderBy.split(' ');
+            rows = [...rows].sort((a, b) => {
+                const cmp = String(a[column]).localeCompare(String(b[column]));
+                return direction === 'desc' ? -cmp : cmp;
+            });
+        }
+        return rows;
+    },
+    async insertRow(table, row) {
         tables[table].push(row);
-        return new Response(JSON.stringify([row]), { status: 201 });
-    }
-    if (method === 'PATCH') {
-        const body = JSON.parse(options.body);
+        return row;
+    },
+    async updateRow(table, conditions, row) {
         const updated = [];
-        for (const row of tables[table]) {
-            if (matches(row, url.searchParams)) {
-                Object.assign(row, body);
-                updated.push(row);
+        for (const existing of tables[table]) {
+            if (matches(existing, conditions)) {
+                Object.assign(existing, row);
+                updated.push(existing);
             }
         }
-        return new Response(JSON.stringify(updated), { status: 200 });
+        return updated;
+    },
+    async deleteRow(table, conditions) {
+        tables[table] = tables[table].filter((row) => !matches(row, conditions));
     }
-    if (method === 'DELETE') {
-        tables[table] = tables[table].filter((row) => !matches(row, url.searchParams));
-        return new Response(null, { status: 204 });
-    }
-    throw new Error(`Unsupported method ${method}`);
-}
+};
 
 const context = vm.createContext({
-    Deno: {
-        env: {
-            get(key) {
-                if (key === 'SUPABASE_URL') return 'https://supabase.test';
-                if (key === 'SUPABASE_SERVICE_ROLE_KEY') return 'service-key';
-                return undefined;
-            }
-        },
-        serve() {}
-    },
-    fetch: mockFetch,
     crypto: globalThis.crypto,
     TextEncoder,
     TextDecoder,
@@ -90,16 +80,25 @@ const context = vm.createContext({
     Math,
     JSON,
     console,
-    setTimeout
+    setTimeout,
+    selectOne: dbMock.selectOne,
+    selectRows: dbMock.selectRows,
+    insertRow: dbMock.insertRow,
+    updateRow: dbMock.updateRow,
+    deleteRow: dbMock.deleteRow
 });
-vm.runInContext(readFileSync(new URL('../supabase/functions/api/index.js', import.meta.url), 'utf8'), context);
+
+let source = readFileSync(new URL('../api/index.js', import.meta.url), 'utf8');
+source = source.replace(/^import .*$/m, '');
+source = source.replace('export default handleRequest;', 'globalThis.handleRequest = handleRequest;');
+vm.runInContext(source, context);
 const handler = vm.runInContext('handleRequest', context);
 
 async function call(path, method = 'GET', body, token) {
     const headers = {};
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (token) headers.authorization = `Bearer ${token}`;
-    const response = await handler(new Request(`https://supabase.test/functions/v1/api${path}`, {
+    const response = await handler(new Request(`https://vercel.test/api${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body)
@@ -107,7 +106,7 @@ async function call(path, method = 'GET', body, token) {
     return { status: response.status, data: await response.json() };
 }
 
-test('Supabase Edge Function separates public gifting and private owner access', async () => {
+test('Vercel API separates public gifting and private owner access', async () => {
     const payload = {
         ownerName: 'Lucía',
         treeType: 'classic',
@@ -260,7 +259,7 @@ test('Supabase Edge Function separates public gifting and private owner access',
     assert.strictEqual(decryptedUpdated.ownerName, 'Lucía Actualizada');
 });
 
-test('Supabase Edge Function opens gifts on Christmas and Three Kings Day', () => {
+test('Vercel API opens gifts on Christmas and Three Kings Day', () => {
     const canOpenGifts = vm.runInContext('canOpenGifts', context);
     const cases = [
         ['2026-12-24T23:59:59.999Z', false],

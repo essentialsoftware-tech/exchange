@@ -2,7 +2,7 @@
 
 Aplicación web para crear árboles de Navidad digitales en 3D, personalizarlos, compartirlos y dejar regalos con mensajes.
 
-Incluye un **demo local sin backend** y una integración opcional con **Supabase** para persistir árboles y regalos con cifrado de extremo a extremo.
+Incluye un **demo local sin backend** y una integración con **Vercel** (Vercel Postgres + Serverless Functions) para persistir árboles y regalos con cifrado de extremo a extremo.
 
 ## Páginas
 
@@ -14,14 +14,14 @@ Incluye un **demo local sin backend** y una integración opcional con **Supabase
 
 - No necesita base de datos ni configuración.
 - El árbol se renderiza en 3D con Three.js y tiene fallback SVG si la biblioteca no está disponible.
-- El demo local conserva el enlace con la configuración del árbol porque no tiene backend; el modo Supabase usa únicamente el código público al compartir.
+- El demo local conserva el enlace con la configuración del árbol porque no tiene backend; el modo seguro usa únicamente el código público al compartir.
 - Los regalos del demo se guardan en `localStorage` del navegador que los crea.
 - Los regalos locales no se envían a un servidor ni están disponibles en otros dispositivos.
 - Los regalos pueden dejarse en cualquier fecha, pero sus mensajes solo se abren durante el 25 de diciembre y el 6 de enero, desde las 00:00 UTC de cada día.
 
-## Modo Supabase con E2EE
+## Modo seguro con E2EE (Vercel)
 
-La integración está preparada en `supabase/` y requiere un proyecto de Supabase y la URL de su Edge Function.
+La integración está preparada en `api/` y `migrations/` y requiere un proyecto de Vercel con Vercel Postgres.
 
 - Al crear un árbol, el navegador genera un **código público** y un **código privado** independientes, además de las claves de cifrado.
 - El código público se comparte en el enlace de regalos (`gift.html?code=...`), sin incluir la configuración ni la clave del árbol en la URL. Permite cargar el árbol cifrado y añadir regalos en la nube.
@@ -30,9 +30,9 @@ La integración está preparada en `supabase/` y requiere un proyecto de Supabas
 - Las claves privadas del propietario se envuelven con el código privado. El código público solo puede desenvolver la clave necesaria para cifrar regalos, no las claves privadas ni los regalos.
 - Los regalos se cifran para la clave pública del propietario. Crear un regalo exige el hash del código público; actualizar el árbol o listar regalos exige una sesión obtenida con el código privado.
 - La creación y actualización de árboles requiere firma ECDSA; listar regalos requiere un challenge, una sesión válida y ser el 25 de diciembre o el 6 de enero.
-- Supabase almacena ciphertext, hashes y copias cifradas de los códigos, claves públicas, claves envueltas, IDs públicos y metadatos. RLS está activado y el acceso se realiza mediante la Edge Function.
+- Vercel Postgres almacena ciphertext, hashes y copias cifradas de los códigos, claves públicas, claves envueltas, IDs públicos y metadatos. El acceso se realiza exclusivamente mediante la Serverless Function.
 
-Para configurar el proyecto remoto, sigue [supabase/README.md](supabase/README.md). No se crea una base de datos remota ni se despliega la función con este cambio.
+Para configurar el proyecto en Vercel, sigue la sección [Despliegue en Vercel](#despliegue-en-vercel) de este README.
 
 ## Experiencia de usuario
 
@@ -56,11 +56,9 @@ Para configurar el proyecto remoto, sigue [supabase/README.md](supabase/README.m
 
 2. Abre [http://localhost:8000](http://localhost:8000).
 3. Ve a **Crear** y personaliza tu árbol.
-4. Pulsa **Guardar y compartir**. En el modo Supabase se generarán el código público y el código privado; copia el público para compartir y guarda el privado.
+4. Pulsa **Guardar y compartir**. En el modo seguro se generarán el código público y el código privado; copia el público para compartir y guarda el privado.
 5. Abre **Regalos** desde el enlace con `code=...`, o introduce el código público en el campo **Código público del árbol**, y escribe tu nombre y mensaje.
 6. Para editar el árbol o ver sus regalos, pulsa **Código de acceso privado** e introduce el código privado.
-
-Para usar el modo seguro, completa el meta tag `supabase-api` en `create.html` y `gift.html` con la URL de tu Edge Function.
 
 ## Estructura del proyecto
 
@@ -77,9 +75,13 @@ js/scene3d.js                      Escenas 3D de árbol y regalos
 js/gift-style.js                   Opciones de color, lazo y tamaño de los regalos
 js/crypto.js                       Cifrado E2EE en el navegador
 js/gift-date.js                    Fecha de apertura de los regalos
-js/supabase.js                     Cliente de la Edge Function
+js/api.js                          Cliente de la API de Vercel
 js/gift.js                         Regalos locales y cifrados
-supabase/                          Migrations, Edge Function y configuración
+api/index.js                       Serverless Function principal (rutas /api/*)
+api/db.js                          Cliente de Vercel Postgres
+migrations/001_initial_schema.sql  Tablas trees, gifts, challenges, sessions
+migrations/002_tree_access_codes.sql  Códigos de acceso público/privado
+package.json                       Dependencias (@vercel/postgres)
 ```
 
 ## Personalización
@@ -100,9 +102,74 @@ supabase/                          Migrations, Edge Function y configuración
 - HTML5, CSS3 y JavaScript vanilla
 - Three.js para modelos 3D, con fallback SVG
 - Web Crypto API para E2EE
-- Supabase Postgres, RLS y Edge Functions
+- Vercel Postgres (Neon) para persistencia
+- Vercel Serverless Functions (Node.js) para la API
 - Google Fonts: Fraunces y Nunito Sans
 - `localStorage` para el demo local
+
+## Despliegue en Vercel
+
+### 1. Crear la base de datos
+
+1. Crea un proyecto en [Vercel](https://vercel.com).
+2. En el dashboard del proyecto, ve a **Storage** y crea una base de datos **Postgres**.
+3. Vercel auto-generará la variable de entorno `POSTGRES_URL`.
+
+### 2. Aplicar las migrations
+
+Ejecuta las migrations SQL desde el dashboard de Vercel Postgres (pestaña **Data** → **Query**) o con el CLI:
+
+```bash
+vercel env pull .env.local
+# Luego ejecuta las queries en el SQL editor de Vercel Postgres
+```
+
+O con `psql` usando la connection string de Vercel:
+
+```bash
+psql "$POSTGRES_URL" -f migrations/001_initial_schema.sql
+psql "$POSTGRES_URL" -f migrations/002_tree_access_codes.sql
+```
+
+### 3. Desplegar
+
+```bash
+vercel --prod
+```
+
+Vercel detectará automáticamente:
+- El frontend estático (HTML/CSS/JS en la raíz)
+- La Serverless Function en `api/index.js` (rutas `/api/*`)
+
+### 4. Variables de entorno
+
+Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de datos. No se necesitan variables adicionales para el frontend; la API se monta en `/api` del mismo dominio.
+
+### Códigos de acceso
+
+- **Público:** se comparte con quien quiere dejar un regalo. El navegador calcula su hash y usa `POST /api/gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /api/gifts` exige ese mismo hash público.
+- **Privado:** se usa para editar o ver los regalos. El navegador calcula su hash y usa `POST /api/trees/unlock`; solo si coincide con el hash almacenado recibe las claves envueltas. Después firma un challenge para obtener la sesión de propietario.
+- Ambos códigos se generan al crear el árbol. Se almacenan cifrados con una clave AES independiente y como hashes SHA-256; nunca se guardan en texto claro. El enlace público no contiene `treeKey` ni la configuración del árbol.
+- Las respuestas públicas no incluyen las claves privadas, los códigos privados ni sus hashes. La actualización y el listado de regalos siguen requiriendo la sesión de propietario.
+
+Los árboles creados antes de la migration `002` no tienen códigos nuevos que se puedan recuperar del ciphertext existente; hay que crearlos de nuevo para usar este flujo.
+
+## Seguridad
+
+- El acceso a la base de datos se realiza exclusivamente mediante la Serverless Function; no hay exposición directa de la base de datos.
+- Los árboles, las claves privadas, los códigos de acceso, los mensajes y el nombre del remitente se cifran en el navegador; los códigos también se guardan como hashes.
+- La creación y actualización de árboles requiere una firma ECDSA del propietario, y el desbloqueo inicial exige el código privado.
+- Los regalos solo se listan después de verificar un challenge del propietario, una sesión válida y ser el 25 de diciembre o el 6 de enero (00:00 UTC).
+- Los IDs públicos, timestamps y metadatos de la base de datos siguen siendo visibles. Antes de producción añade rate limiting, monitoring y una revisión de seguridad.
+
+## Desarrollo local
+
+```bash
+npm install
+vercel dev
+```
+
+Para desarrollo local con Vercel Postgres, necesitas una base de datos remota o configura `POSTGRES_URL` en `.env.local`.
 
 ## Verificación
 
@@ -115,13 +182,16 @@ node --check js/scene3d.js
 node --check js/gift-style.js
 node --check js/crypto.js
 node --check js/gift-date.js
-node --check js/supabase.js
-node --check supabase/functions/api/index.js
+node --check js/api.js
+node --check api/index.js
+node --check api/db.js
 ```
 
-Ejecuta las pruebas de E2EE y de la Edge Function:
+Ejecuta las pruebas de E2EE y de la API:
 
 ```bash
+npm test
+# o
 node --test tests/*.test.mjs
 ```
 
