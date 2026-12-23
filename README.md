@@ -30,6 +30,7 @@ La integración está preparada en `api/` y `migrations/` y requiere un proyecto
 - Los códigos se cifran con una clave AES separada y se guardan también como hashes SHA-256. El servidor comprueba los hashes; el código privado no se envía en texto claro al resolver el acceso de propietario.
 - Las claves privadas del propietario se envuelven con el código privado. El código público solo puede desenvolver la clave necesaria para cifrar regalos, no las claves privadas ni los regalos.
 - Los regalos se cifran para la clave pública del propietario. Crear un regalo exige el hash del código público; actualizar el árbol o listar regalos exige una sesión obtenida con el código privado.
+- El árbol y las cajas de regalo se renderizan en la misma escena 3D. El contador muestra el total agregado disponible para el código público o el propietario; hasta seis cajas se muestran visualmente, sin revelar estilos, mensajes, remitentes ni contenido cifrado de otros regalos. En el demo local se usan los regalos y estilos reales del navegador; el propietario puede ver los estilos descifrados al abrir sus regalos.
 - La creación y actualización de árboles requiere firma ECDSA; listar regalos requiere un challenge, una sesión válida y ser el 25 de diciembre o el 6 de enero.
 - Vercel Postgres almacena ciphertext, hashes y copias cifradas de los códigos, claves públicas, claves envueltas, IDs públicos y metadatos. El acceso se realiza exclusivamente mediante la Serverless Function.
 
@@ -39,7 +40,7 @@ Para configurar el proyecto en Vercel, sigue la sección [Despliegue en Vercel](
 
 - Sistema visual cálido y editorial, con superficies de papel, tokens tonales y motion suave.
 - Tipografía **Fraunces** para los títulos y **Nunito Sans** para el texto, con una paleta de crema, terracota y salvia.
-- Modelos 3D interactivos para el árbol y las cajas de regalo, con rotación arrastrable y adaptación a la pantalla.
+- Modelo 3D interactivo que combina el árbol y las cajas de regalo, con rotación arrastrable, adaptación a la pantalla y contador de regalos.
 - Personalización de cada regalo con color de caja, color de lazo y tamaño; el estilo se cifra junto con el mensaje en el modo seguro.
 - Tres tipos de árbol, ocho colores, ornamentos, luces, remates, fondos y nieve.
 - Diseño responsive para escritorio, tablet y móvil.

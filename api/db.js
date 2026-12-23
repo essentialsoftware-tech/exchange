@@ -24,6 +24,19 @@ export async function selectRows(table, conditions = {}, orderBy = null) {
     return result.rows;
 }
 
+export async function countRows(table, conditions = {}) {
+    const keys = Object.keys(conditions);
+    let query = `select count(*)::int as count from public.${table}`;
+    const values = [];
+    if (keys.length) {
+        const where = keys.map((key, i) => `${key} = $${i + 1}`).join(' and ');
+        query += ` where ${where}`;
+        values.push(...keys.map((key) => conditions[key]));
+    }
+    const result = await sql.query(query, values);
+    return Number(result.rows[0]?.count || 0);
+}
+
 export async function insertRow(table, row) {
     const keys = Object.keys(row);
     const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');

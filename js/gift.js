@@ -35,6 +35,7 @@
     let secureGift = null;
     let secureInitializationError = null;
     let secureGiftStyles = [];
+    let secureGiftCount = 0;
 
     if (codeInput && requestedCode) {
         codeInput.value = accessCodeUtils
@@ -73,21 +74,32 @@
         };
     }
 
+    function normalizeGiftCount(value, fallback = 0) {
+        const count = Number(value);
+        return Number.isFinite(count) && count >= 0 ? Math.floor(count) : fallback;
+    }
+
     function renderGiftModels() {
-        const container = document.getElementById('giftContainer');
-        if (!container || !globalThis.ExchangeScene3D) {
-            return;
-        }
+        let gifts = [];
+        let count = 0;
         if (secureRequest) {
-            globalThis.ExchangeScene3D.renderGifts(secureGiftStyles, container);
+            if (!secureGift) {
+                return;
+            }
+            gifts = secureGiftStyles;
+            count = secureGiftCount;
+        } else if (localDemo) {
+            gifts = getLocalGifts().filter((gift) => gift.tree === localTreeName);
+            count = gifts.length;
+        }
+        if (typeof generateTree === 'function') {
+            generateTree(gifts, count);
             return;
         }
-        if (!localDemo) {
-            globalThis.ExchangeScene3D.renderGifts([], container);
-            return;
+        const container = document.getElementById('giftContainer');
+        if (container && globalThis.ExchangeScene3D) {
+            globalThis.ExchangeScene3D.renderGifts(gifts, container);
         }
-        const gifts = getLocalGifts().filter((gift) => gift.tree === localTreeName);
-        globalThis.ExchangeScene3D.renderGifts(gifts, container);
     }
 
     renderGiftModels();
@@ -109,6 +121,7 @@
         }
         const publicCodeHash = await globalThis.ExchangeCrypto.hashAccessCode(requestedCode, 'public');
         const record = await globalThis.ExchangeApi.getGiftContext(publicCodeHash);
+        secureGiftCount = normalizeGiftCount(record.giftCount, 0);
         const { treeKey } = await globalThis.ExchangeCrypto.unwrapTreeKey({
             accessCode: requestedCode,
             ...record
@@ -131,6 +144,7 @@
         if (treeNameElement) {
             treeNameElement.textContent = payload.ownerName || localTreeName;
         }
+        renderGiftModels();
     }
 
     const secureInitialization = initializeSecureGift().catch((error) => {
@@ -224,12 +238,13 @@
                     { senderName: name, message, ...style },
                     secureGift.recipientPublicKey
                 );
-                await globalThis.ExchangeApi.createGift({
+                const result = await globalThis.ExchangeApi.createGift({
                     treeId: secureGift.treeId,
                     publicCodeHash: secureGift.publicCodeHash,
                     ...encrypted
                 });
                 secureGiftStyles.push(style);
+                secureGiftCount = normalizeGiftCount(result?.giftCount, secureGiftCount + 1);
                 renderGiftModels();
                 setConfirmation(`Gracias, ${name}. Tu regalo fue cifrado y guardado bajo el árbol de ${secureGift.payload.ownerName}.`, 'success');
             } else {

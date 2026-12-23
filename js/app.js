@@ -12,6 +12,8 @@ const defaultState = {
 
 const state = { ...defaultState };
 let secureSession = null;
+let treeGifts = [];
+let treeGiftCount = 0;
 
 function getStoredTreeId() {
     try {
@@ -193,16 +195,43 @@ function updateTreeName() {
     display.textContent = input.value.trim() || 'Tu nombre';
 }
 
-function generateTree() {
+function normalizeGiftCount(value, fallback = 0) {
+    const count = Number(value);
+    return Number.isFinite(count) && count >= 0 ? Math.floor(count) : fallback;
+}
+
+function updateGiftCount() {
+    const counter = document.getElementById('giftCount');
+    if (counter) {
+        counter.textContent = `${treeGiftCount} ${treeGiftCount === 1 ? 'regalo' : 'regalos'}`;
+    }
+}
+
+function generateTree(gifts, giftCount) {
+    if (Array.isArray(gifts)) {
+        treeGifts = gifts.map((gift) => gift && typeof gift === 'object' ? {
+            color: gift.color,
+            ribbonColor: gift.ribbonColor,
+            size: gift.size
+        } : null);
+        if (giftCount === undefined) {
+            treeGiftCount = gifts.length;
+        }
+    }
+    if (giftCount !== undefined) {
+        treeGiftCount = normalizeGiftCount(giftCount, treeGifts.length);
+    }
+    treeGiftCount = Math.max(treeGiftCount, treeGifts.length);
     const container = document.getElementById('treeContainer');
     if (container) {
         const rendered = globalThis.ExchangeScene3D?.isAvailable()
-            ? globalThis.ExchangeScene3D.renderTree(state, container)
+            ? globalThis.ExchangeScene3D.renderTree(state, container, treeGifts, treeGiftCount)
             : false;
         if (!rendered) {
             container.innerHTML = buildTreeSvg();
         }
     }
+    updateGiftCount();
     updateTreeName();
 }
 
@@ -380,12 +409,14 @@ function randomizeTree() {
 function resetTree() {
     Object.assign(state, defaultState);
     secureSession = null;
+    treeGifts = [];
+    treeGiftCount = 0;
     try {
         sessionStorage.removeItem('abeto-last-tree');
     } catch (error) {
     }
     updateUIFromState();
-    generateTree();
+    generateTree([], 0);
     setBackground();
     generateSnow();
     showToast('Árbol restablecido', 'success');
@@ -499,6 +530,7 @@ async function createSecureSession({ showRecovery = true } = {}) {
         publicEcdsaKey: created.record.publicEcdsaKey,
         ownerToken: result.ownerToken
     };
+    generateTree([], 0);
     try {
         sessionStorage.setItem('abeto-last-tree', created.id);
     } catch (error) {
@@ -562,6 +594,7 @@ async function unlockOwnerTree(providedAccessCode) {
         throw new Error('Owner key mismatch');
     }
     applyTreePayload(payload);
+    generateTree([], record.giftCount);
     try {
         sessionStorage.setItem('abeto-last-tree', record.id);
     } catch (error) {
@@ -720,6 +753,7 @@ async function openOwnerGifts() {
             createdAt: gift.createdAt,
             ...await globalThis.ExchangeCrypto.decryptGift(gift, secureSession.ecdhPrivateKey)
         })));
+        generateTree(gifts, gifts.length);
         showGiftsDialog(gifts);
     } catch (error) {
         showToast(error.message || 'No se pudieron abrir los regalos', 'error');

@@ -3,6 +3,7 @@
     const THREE = root.THREE;
     const treeInstances = new WeakMap();
     const giftInstances = new WeakMap();
+    const maxVisibleGifts = 6;
 
     function isAvailable() {
         return Boolean(THREE && THREE.WebGLRenderer);
@@ -286,7 +287,20 @@
         }
     }
 
-    function renderTree(config, container) {
+    function giftDisplay(gifts, giftCount) {
+        const knownGifts = Array.isArray(gifts) ? gifts : [];
+        const parsedCount = Number(giftCount);
+        const total = giftCount === undefined || !Number.isFinite(parsedCount) || parsedCount < 0
+            ? knownGifts.length
+            : Math.floor(parsedCount);
+        const count = Math.max(total, knownGifts.length);
+        return {
+            total: count,
+            items: Array.from({ length: Math.min(count, maxVisibleGifts) }, (_, index) => knownGifts[index] || null)
+        };
+    }
+
+    function renderTree(config, container, gifts = [], giftCount) {
         if (!isAvailable() || !container) {
             return false;
         }
@@ -294,7 +308,10 @@
             const instance = getInstance(container);
             instance.autoRotate = true;
             addTree(instance.root, config || {});
+            const display = giftDisplay(gifts, giftCount);
+            display.items.forEach((gift, index) => addGift(instance.root, index, gift));
             frameCamera(instance);
+            container.dataset.giftCount = String(display.total);
             return true;
         } catch (error) {
             return false;
@@ -303,14 +320,15 @@
 
     function addGift(group, index, config = {}) {
         const palette = ['#b84c42', '#4f6f52', '#4b8cce', '#c49a45', '#7a4b62'];
-        const style = root.ExchangeGiftStyle?.resolve?.(config, index) || {
+        const style = root.ExchangeGiftStyle?.resolve?.(config || {}, index) || {
             color: palette[index % palette.length],
             ribbonColor: index % 2 === 0 ? '#ffdf9b' : '#f8f9f4',
             size: .65 + (index % 3) * .12
         };
         const { color, ribbonColor, size } = style;
         const gift = new THREE.Group();
-        gift.position.set((index % 3 - 1) * 1.05, -1.75 + size / 2, (Math.floor(index / 3) - .5) * .9);
+        const row = Math.floor(index / 3);
+        gift.position.set((index % 3 - 1) * 1.05, -2.05 + size / 2, 1.25 + row * .65);
         gift.rotation.y = index * .35;
         group.add(gift);
 
@@ -343,10 +361,11 @@
             instance.root.rotation.set(0, 0, 0);
             instance.autoRotate = true;
             addPlatform(instance.root);
-            const items = Array.isArray(gifts) && gifts.length ? gifts.slice(0, 6) : [null];
-            items.forEach((gift, index) => addGift(instance.root, index, gift));
+            const display = giftDisplay(gifts);
+            display.items.forEach((gift, index) => addGift(instance.root, index, gift));
             frameCamera(instance);
-            container.dataset.empty = String(!gifts || !gifts.length);
+            container.dataset.empty = String(display.total === 0);
+            container.dataset.giftCount = String(display.total);
             return true;
         } catch (error) {
             container.innerHTML = '<p class="gift-3d-fallback">No se pudo mostrar el modelo 3D.</p>';

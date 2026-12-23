@@ -47,6 +47,9 @@ const dbMock = {
         }
         return rows;
     },
+    async countRows(table, conditions = {}) {
+        return tables[table].filter((row) => matches(row, conditions)).length;
+    },
     async insertRow(table, row) {
         tables[table].push(row);
         return row;
@@ -83,6 +86,7 @@ const context = vm.createContext({
     setTimeout,
     selectOne: dbMock.selectOne,
     selectRows: dbMock.selectRows,
+    countRows: dbMock.countRows,
     insertRow: dbMock.insertRow,
     updateRow: dbMock.updateRow,
     deleteRow: dbMock.deleteRow
@@ -171,6 +175,7 @@ test('Vercel API separates public gifting and private owner access', async () =>
     const publicContextResponse = await call('/gift-context', 'POST', { code: created.publicAccessCode });
     assert.strictEqual(publicContextResponse.status, 200);
     assert.strictEqual(publicContextResponse.data.id, created.id);
+    assert.strictEqual(publicContextResponse.data.giftCount, 0);
     assert(publicContextResponse.data.wrappedTreeKey);
     assert(!('privateAccessCodeHash' in publicContextResponse.data));
     assert(!('privateAccessCodeEncrypted' in publicContextResponse.data));
@@ -209,6 +214,7 @@ test('Vercel API separates public gifting and private owner access', async () =>
         ...gift
     });
     assert.strictEqual(giftResponse.status, 201);
+    assert.strictEqual(giftResponse.data.giftCount, 1);
     assert(!JSON.stringify(gift).includes('Mario'));
     assert(!JSON.stringify(gift).includes('Feliz Navidad'));
     const giftWithoutCode = await call('/gifts', 'POST', { treeId: created.id, ...gift });
@@ -234,6 +240,7 @@ test('Vercel API separates public gifting and private owner access', async () =>
         privateCodeHash: created.record.privateAccessCodeHash
     });
     assert.strictEqual(ownerRecordResponse.status, 200);
+    assert.strictEqual(ownerRecordResponse.data.giftCount, 1);
     assert(ownerRecordResponse.data.wrappedOwnerKeys);
     assert(ownerRecordResponse.data.privateAccessCodeEncrypted);
     const unwrapped = await cryptoApi.unwrapOwnerKeys({
@@ -272,6 +279,7 @@ test('Vercel API separates public gifting and private owner access', async () =>
     const updateResponse = await call(`/trees/${created.id}`, 'PUT', updatedEncryption, ownerToken);
     assert.strictEqual(updateResponse.status, 200);
     const updatedRecord = await call(`/trees/${created.id}`);
+    assert.strictEqual(updatedRecord.data.giftCount, 1);
     assert(!('privateAccessCodeHash' in updatedRecord.data));
     const decryptedUpdated = await cryptoApi.decryptTreePayload(updatedRecord.data, created.treeKey);
     assert.strictEqual(decryptedUpdated.ownerName, 'Lucía Actualizada');
