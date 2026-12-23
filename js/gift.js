@@ -23,8 +23,14 @@
         ? accessCodeUtils.getCodeFromLocation(window.location)
         : (params.get('code') || hashParams.get('code') || '').trim();
     const legacySecureRequest = params.has('id') || hashParams.has('key');
-    const secureRequest = Boolean(requestedCode) || legacySecureRequest;
-    const localTreeName = (params.get('tree') || 'Tu nombre').trim().slice(0, 40) || 'Tu nombre';
+    const secureRequest = Boolean(requestedCode) || legacySecureRequest || params.has('code') || hashParams.has('code');
+    const localDemo = !secureRequest && (
+        params.get('demo') === 'local' ||
+        hashParams.get('demo') === 'local' ||
+        params.has('tree') ||
+        hashParams.has('tree')
+    );
+    const localTreeName = (params.get('tree') || hashParams.get('tree') || 'Tu nombre').trim().slice(0, 40) || 'Tu nombre';
     const storageKey = 'abeto-gifts';
     let secureGift = null;
     let secureInitializationError = null;
@@ -76,6 +82,10 @@
             globalThis.ExchangeScene3D.renderGifts(secureGiftStyles, container);
             return;
         }
+        if (!localDemo) {
+            globalThis.ExchangeScene3D.renderGifts([], container);
+            return;
+        }
         const gifts = getLocalGifts().filter((gift) => gift.tree === localTreeName);
         globalThis.ExchangeScene3D.renderGifts(gifts, container);
     }
@@ -83,7 +93,7 @@
     renderGiftModels();
     window.addEventListener('storage', renderGiftModels);
 
-    if (!secureRequest && typeof applySharedTree === 'function') {
+    if (localDemo && typeof applySharedTree === 'function') {
         applySharedTree();
     }
 
@@ -201,6 +211,10 @@
         await secureInitialization;
         if (secureInitializationError || (secureRequest && !secureGift)) {
             setConfirmation('No se puede enviar el regalo porque el árbol no está disponible.', 'error');
+            return;
+        }
+        if (!secureGift && !localDemo) {
+            setConfirmation('Abre un enlace público del árbol o usa el demo local explícito para dejar un regalo.', 'error');
             return;
         }
 

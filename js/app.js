@@ -191,30 +191,6 @@ function updateTreeName() {
     }
     state.treeName = input.value;
     display.textContent = input.value.trim() || 'Tu nombre';
-    updateGiftCount();
-}
-
-function getStoredGifts() {
-    try {
-        const stored = JSON.parse(localStorage.getItem('abeto-gifts') || '[]');
-        return Array.isArray(stored) ? stored : [];
-    } catch (error) {
-        return [];
-    }
-}
-
-function getLocalGiftsForTree() {
-    const treeName = state.treeName.trim() || 'Tu nombre';
-    return getStoredGifts().filter((gift) => gift.tree === treeName);
-}
-
-function updateGiftCount() {
-    const counter = document.querySelector('.gift-info p:first-child');
-    if (!counter) {
-        return;
-    }
-    const count = getLocalGiftsForTree().length;
-    counter.textContent = `${count} ${count === 1 ? 'regalo' : 'regalos'} bajo el árbol`;
 }
 
 function generateTree() {
@@ -457,23 +433,9 @@ function applyTreePayload(payload) {
     generateSnow();
 }
 
-function getLocalGiftUrl() {
-    const giftUrl = new URL('gift.html', window.location.href);
-    giftUrl.searchParams.set('tree', state.treeName.trim() || 'Tu nombre');
-    giftUrl.searchParams.set('type', state.treeType);
-    giftUrl.searchParams.set('color', state.treeColor);
-    giftUrl.searchParams.set('ornaments', state.ornamentType);
-    giftUrl.searchParams.set('ornamentColor', state.ornamentColor);
-    giftUrl.searchParams.set('lights', state.lights);
-    giftUrl.searchParams.set('topper', state.topper);
-    giftUrl.searchParams.set('background', state.background);
-    giftUrl.searchParams.set('snow', state.snow);
-    return giftUrl;
-}
-
 function getGiftUrl() {
     if (!secureSession) {
-        return getLocalGiftUrl();
+        throw new Error('Secure tree session is not available');
     }
     if (!secureSession.publicAccessCode) {
         throw new Error('Public access code is not available');
@@ -743,7 +705,7 @@ async function openOwnerGifts() {
             storedTreeId = null;
         }
         if (!secureSession && !storedTreeId) {
-            showGiftsDialog(getLocalGiftsForTree());
+            showToast('Primero guarda tu árbol en el servidor o introduce tu código privado', 'info');
             return;
         }
         if (!secureSession) {
@@ -816,13 +778,9 @@ async function shareTree({ showUrl = false, showPrivate = false } = {}) {
             showToast('No se pudo actualizar el árbol en el servidor; introduce tu código privado', 'error');
             return;
         }
-        if (window.location.protocol === 'https:') {
-            const detail = error.status ? ` (${error.status})` : '';
-            showToast(`No se pudo guardar en el servidor${detail}. Revisa la conexión y vuelve a intentarlo.`, 'error');
-            return;
-        }
-        showToast('No se pudo guardar en el servidor; se usará el modo local', 'error');
-        shareUrl = getLocalGiftUrl().toString();
+        const detail = error.status ? ` (${error.status})` : '';
+        showToast(`No se pudo guardar en el servidor${detail}. Revisa la conexión y vuelve a intentarlo.`, 'error');
+        return;
     }
     if (showPrivate) {
         await showPrivateAccessCode();
@@ -898,7 +856,6 @@ function init() {
         openOwnerGifts();
     });
     document.getElementById('fullscreenBtn')?.addEventListener('click', toggleFullscreen);
-    window.addEventListener('storage', updateGiftCount);
     if (document.getElementById('accessBtn')) {
         restoreOwnerSession();
     }
