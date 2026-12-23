@@ -1,4 +1,4 @@
-import { selectOne, selectRows, insertRow, updateRow, deleteRow } from './db.js';
+import { selectOne, selectRows, countRows, insertRow, updateRow, deleteRow } from './db.js';
 
 const encoder = new TextEncoder();
 const sessionDuration = 60 * 60 * 1000;
@@ -279,7 +279,7 @@ async function getTree(id) {
     if (!row) {
         return errorResponse('Tree not found', 404);
     }
-    return jsonResponse(mapPublicTree(row));
+    return jsonResponse({ ...mapPublicTree(row), giftCount: await countRows('gifts', { tree_id: row.id }) });
 }
 
 async function unlockTree(request) {
@@ -299,7 +299,7 @@ async function unlockTree(request) {
     if (!row || row.private_access_code_hash !== privateCodeHash) {
         return errorResponse('Invalid private access code', 401);
     }
-    return jsonResponse(mapTree(row));
+    return jsonResponse({ ...mapTree(row), giftCount: await countRows('gifts', { tree_id: row.id }) });
 }
 
 async function resolvePublicTree(request) {
@@ -319,7 +319,7 @@ async function resolvePublicTree(request) {
     if (!row || row.public_access_code_hash !== publicCodeHash) {
         return errorResponse('Invalid public access code', 404);
     }
-    return jsonResponse(mapPublicTree(row));
+    return jsonResponse({ ...mapPublicTree(row), giftCount: await countRows('gifts', { tree_id: row.id }) });
 }
 
 async function updateTree(request, id) {
@@ -434,7 +434,7 @@ async function createGift(request) {
         iv: body.iv,
         created_at: createdAt
     });
-    return jsonResponse({ id, createdAt }, 201);
+    return jsonResponse({ id, createdAt, giftCount: await countRows('gifts', { tree_id: body.treeId }) }, 201);
 }
 
 async function handleRequest(request) {

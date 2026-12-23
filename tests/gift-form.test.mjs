@@ -20,6 +20,7 @@ function makeElement(value = '') {
 }
 
 function makeGiftForm(search, overrides = {}) {
+    const renderCalls = [];
     const elements = {
         giftForm: makeElement(),
         giftName: makeElement('Mario'),
@@ -57,10 +58,13 @@ function makeGiftForm(search, overrides = {}) {
         console,
         ExchangeGiftStyle: globalThis.ExchangeGiftStyle,
         applySharedTree() {},
+        generateTree(gifts, count) {
+            renderCalls.push({ gifts, count });
+        },
         ...overrides
     });
     vm.runInContext(readFileSync(new URL('../js/gift.js', import.meta.url), 'utf8'), context);
-    return { elements, storage };
+    return { elements, storage, renderCalls };
 }
 
 test('explicit local demo stores the selected color, ribbon and size', async () => {
@@ -73,6 +77,17 @@ test('explicit local demo stores the selected color, ribbon and size', async () 
     assert.strictEqual(gifts[0].color, 'blue');
     assert.strictEqual(gifts[0].ribbonColor, 'red');
     assert.strictEqual(gifts[0].size, 'large');
+});
+
+test('local demo renders gifts in the tree scene and updates the aggregate count', async () => {
+    const { elements, renderCalls } = makeGiftForm('?tree=Lucia&demo=local');
+
+    await elements.giftForm.listeners.submit({ preventDefault() {} });
+
+    const lastRender = renderCalls.at(-1);
+    assert.strictEqual(lastRender.count, 1);
+    assert.strictEqual(lastRender.gifts.length, 1);
+    assert.strictEqual(lastRender.gifts[0].color, 'blue');
 });
 
 test('gift form without a public code or explicit local demo does not use local storage', async () => {
@@ -91,6 +106,43 @@ test('invalid public code cannot activate the local demo through a tree paramete
 
     assert.strictEqual(storage.size, 0);
     assert.match(elements.giftConfirmation.textContent, /árbol no está disponible/);
+});
+
+test('secure gift rendering uses server count and never exposes gift plaintext', async () => {
+    const { elements, renderCalls, storage } = makeGiftForm('?code=ABCDEFGHJ', {
+        ExchangeCrypto: {
+            hashAccessCode: async () => 'public-code-hash',
+            unwrapTreeKey: async () => ({ treeKey: 'tree-key' }),
+            decryptTreePayload: async () => ({
+                ownerName: 'Lucía',
+                publicEcdhKey: 'public-key',
+                publicEcdsaKey: 'public-signing-key'
+            }),
+            encryptGift: async () => ({
+                ephemeralPublicKey: 'ephemeral-key',
+                ciphertext: 'encrypted-gift',
+                iv: 'initialization-vector'
+            })
+        },
+        ExchangeApi: {
+            getGiftContext: async () => ({
+                id: 'tree-id',
+                giftCount: 4,
+                publicEcdhKey: 'public-key',
+                publicEcdsaKey: 'public-signing-key'
+            }),
+            createGift: async () => ({ id: 'gift-id', giftCount: 5 })
+        },
+        applyTreePayload() {}
+    });
+
+    await elements.giftForm.listeners.submit({ preventDefault() {} });
+
+    const lastRender = renderCalls.at(-1);
+    assert.strictEqual(lastRender.count, 5);
+    assert.strictEqual(lastRender.gifts.length, 1);
+    assert.deepStrictEqual(Object.keys(lastRender.gifts[0]).sort(), ['color', 'ribbonColor', 'size']);
+    assert.strictEqual(storage.size, 0);
 });
 
 test('secure gift API failure does not fall back to local storage', async () => {
