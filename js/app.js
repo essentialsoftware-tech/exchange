@@ -557,13 +557,13 @@ async function updateSecureTree() {
     });
 }
 
-async function unlockOwnerTree() {
+async function unlockOwnerTree(providedAccessCode) {
     ensureSecureModules();
-    const accessCode = window.prompt('Introduce tu código privado de acceso');
+    const accessCode = providedAccessCode || window.prompt('Introduce tu código privado de acceso');
     if (!accessCode) {
         return null;
     }
-    const privateCodeHash = await globalThis.ExchangeCrypto.hashAccessCode(accessCode);
+    const privateCodeHash = await globalThis.ExchangeCrypto.hashAccessCode(accessCode, 'private');
     const record = await globalThis.ExchangeApi.unlockTree(privateCodeHash);
     const keys = await globalThis.ExchangeCrypto.unwrapOwnerKeys({ accessCode, ...record });
     const publicAccessCode = keys.accessCodeKey
@@ -604,6 +604,27 @@ async function unlockOwnerTree() {
     }
     showToast('Acceso de propietario verificado', 'success');
     return secureSession;
+}
+
+async function restoreOwnerSession() {
+    let accessCode = null;
+    try {
+        accessCode = sessionStorage.getItem('abeto-owner-code');
+    } catch (error) {
+        return;
+    }
+    if (!accessCode) {
+        return;
+    }
+    try {
+        sessionStorage.removeItem('abeto-owner-code');
+    } catch (error) {
+    }
+    try {
+        await unlockOwnerTree(accessCode);
+    } catch (error) {
+        showToast(error.message || 'No se pudo verificar el código privado', 'error');
+    }
 }
 
 function showDialog(title, buildContent) {
@@ -859,6 +880,9 @@ function init() {
     });
     document.getElementById('fullscreenBtn')?.addEventListener('click', toggleFullscreen);
     window.addEventListener('storage', updateGiftCount);
+    if (document.getElementById('accessBtn')) {
+        restoreOwnerSession();
+    }
 }
 
 if (document.readyState === 'loading') {

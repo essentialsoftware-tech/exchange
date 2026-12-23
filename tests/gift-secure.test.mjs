@@ -44,13 +44,17 @@ test('secure gift form shares only the public code and sends its hash', async ()
         giftConfirmation: makeElement(),
         giftTreeName: makeElement(),
         giftAccessCode: makeElement(),
-        loadGiftTreeBtn: makeElement()
+        loadGiftTreeBtn: makeElement(),
+        giftPrivateCode: makeElement(),
+        giftOwnerAccessBtn: makeElement()
     };
     elements.giftForm.reset = () => {
         elements.giftName.value = '';
         elements.giftMessage.value = '';
     };
     const storage = new Map();
+    const ownerStorage = new Map();
+    let assignedUrl = null;
     const calls = [];
     const publicRecord = {
         id: created.id,
@@ -74,7 +78,14 @@ test('secure gift form shares only the public code and sends its hash', async ()
                 search: '',
                 hash: '',
                 href: `https://exchange.test/${created.publicAccessCode}`,
-                assign() {}
+                assign(url) {
+                    assignedUrl = url;
+                }
+            },
+            sessionStorage: {
+                getItem: (key) => ownerStorage.get(key) || null,
+                setItem: (key, value) => ownerStorage.set(key, value),
+                removeItem: (key) => ownerStorage.delete(key)
             },
             localStorage: {
                 getItem: (key) => storage.get(key) || null,
@@ -107,6 +118,10 @@ test('secure gift form shares only the public code and sends its hash', async ()
     vm.runInContext(readFileSync(new URL('../js/gift.js', import.meta.url), 'utf8'), context);
 
     assert.strictEqual(elements.giftAccessCode.value, `https://exchange.test/${created.publicAccessCode}`);
+    elements.giftPrivateCode.value = created.privateAccessCode;
+    await elements.giftOwnerAccessBtn.listeners.click();
+    assert.strictEqual(ownerStorage.get('abeto-owner-code'), created.privateAccessCode);
+    assert.strictEqual(assignedUrl, 'create.html');
     await elements.giftForm.listeners.submit({ preventDefault() {} });
 
     assert.strictEqual(calls[0].type, 'context');

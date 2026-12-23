@@ -14,6 +14,8 @@
     const treeNameElement = document.getElementById('giftTreeName');
     const codeInput = document.getElementById('giftAccessCode');
     const loadCodeButton = document.getElementById('loadGiftTreeBtn');
+    const privateCodeInput = document.getElementById('giftPrivateCode');
+    const ownerAccessButton = document.getElementById('giftOwnerAccessBtn');
     const params = new URLSearchParams(window.location.search);
     const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
     const accessCodeUtils = globalThis.ExchangeAccessCode;
@@ -95,7 +97,7 @@
         if (!globalThis.ExchangeCrypto || !globalThis.ExchangeApi) {
             throw new Error('Los módulos seguros no están disponibles');
         }
-        const publicCodeHash = await globalThis.ExchangeCrypto.hashAccessCode(requestedCode);
+        const publicCodeHash = await globalThis.ExchangeCrypto.hashAccessCode(requestedCode, 'public');
         const record = await globalThis.ExchangeApi.getGiftContext(publicCodeHash);
         const { treeKey } = await globalThis.ExchangeCrypto.unwrapTreeKey({
             accessCode: requestedCode,
@@ -146,6 +148,27 @@
             url.hash = '';
         }
         window.location.assign(url.toString());
+    });
+
+    ownerAccessButton?.addEventListener('click', () => {
+        const accessCode = privateCodeInput?.value.trim();
+        if (!accessCode) {
+            setConfirmation('Introduce tu código privado de propietario.', 'error');
+            return;
+        }
+        try {
+            globalThis.ExchangeCrypto.normalizeAccessCode(accessCode, 'private');
+        } catch (error) {
+            setConfirmation('Introduce un código privado válido.', 'error');
+            return;
+        }
+        try {
+            window.sessionStorage.setItem('abeto-owner-code', accessCode);
+        } catch (error) {
+            setConfirmation('No se pudo preparar el acceso de propietario.', 'error');
+            return;
+        }
+        window.location.assign('create.html');
     });
 
     messageInput.addEventListener('input', () => {

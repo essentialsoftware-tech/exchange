@@ -4,7 +4,7 @@
 
     function normalizeCode(value) {
         const normalized = String(value || '').replace(/[\s-]/g, '').toUpperCase();
-        if (normalized.length !== 24 || ![...normalized].every((character) => accessAlphabet.includes(character))) {
+        if ((normalized.length !== 9 && normalized.length !== 24) || ![...normalized].every((character) => accessAlphabet.includes(character))) {
             return null;
         }
         return normalized;
@@ -12,7 +12,10 @@
 
     function formatCode(value) {
         const normalized = normalizeCode(value);
-        return normalized ? normalized.match(/.{4}/g).join('-') : '';
+        if (!normalized) {
+            return '';
+        }
+        return normalized.length === 24 ? normalized.match(/.{4}/g).join('-') : normalized;
     }
 
     function extractCode(value) {

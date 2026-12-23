@@ -23,9 +23,9 @@ Incluye un **demo local sin backend** y una integración con **Vercel** (Vercel 
 
 La integración está preparada en `api/` y `migrations/` y requiere un proyecto de Vercel con Vercel Postgres.
 
-- Al crear un árbol, el navegador genera un **código público** y un **código privado** independientes, además de las claves de cifrado.
-- El código público se comparte como un enlace con la estructura `https://tu-app.app/CODIGO-PUBLICO`, sin incluir la configuración ni la clave del árbol en la URL. Permite cargar el árbol cifrado y añadir regalos en la nube; los enlaces antiguos con `gift.html?code=...` también siguen funcionando.
-- El código privado se muestra desde el menú **Mi árbol → Ver código privado** y es necesario para editar el árbol o ver sus regalos. No se incluye en el enlace público.
+- Al crear un árbol, el navegador genera un **código público de 9 caracteres** y un **código privado de 24 caracteres** independientes, además de las claves de cifrado. Los enlaces antiguos con códigos de 24 caracteres siguen siendo válidos.
+- El código público se comparte como un enlace con la estructura `https://tu-app.app/CODIGO` de 9 caracteres, sin incluir la configuración ni la clave del árbol en la URL. Permite cargar el árbol cifrado y añadir regalos en la nube; los enlaces antiguos con `gift.html?code=...` también siguen funcionando.
+- El código privado se muestra desde el menú **Mi árbol → Ver código privado** después de verificar al propietario. Desde la página pública puedes pulsar **Acceder como propietario** e introducirlo para abrir el editor con control completo; no se incluye en el enlace público.
 - Los códigos se cifran con una clave AES separada y se guardan también como hashes SHA-256. El servidor comprueba los hashes; el código privado no se envía en texto claro al resolver el acceso de propietario.
 - Las claves privadas del propietario se envuelven con el código privado. El código público solo puede desenvolver la clave necesaria para cifrar regalos, no las claves privadas ni los regalos.
 - Los regalos se cifran para la clave pública del propietario. Crear un regalo exige el hash del código público; actualizar el árbol o listar regalos exige una sesión obtenida con el código privado.
@@ -58,7 +58,7 @@ Para configurar el proyecto en Vercel, sigue la sección [Despliegue en Vercel](
 3. Ve a **Crear** y personaliza tu árbol.
 4. Pulsa **Guardar y compartir**. En el modo seguro se generarán el enlace público y el código privado; copia el enlace para compartir y guarda el privado.
 5. Abre el enlace público con la estructura `/CODIGO`, o introduce el código público en el campo **Enlace público del árbol**, y escribe tu nombre y mensaje.
-6. Para editar el árbol o ver sus regalos, abre **Mi árbol → Ver código privado** e introduce el código privado si te lo solicita.
+6. Para editar el árbol o ver sus regalos, pulsa **Acceder como propietario** en el enlace público e introduce el código privado; también puedes usar **Mi árbol → Ver código privado** después de verificar al propietario.
 
 ## Estructura del proyecto
 
@@ -164,7 +164,7 @@ Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de dato
 
 ### Códigos de acceso
 
-- **Público:** se comparte como `https://tu-app.app/CODIGO-PUBLICO`. El navegador calcula su hash y usa `POST /api/gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /api/gifts` exige ese mismo hash público.
+- **Público:** se comparte como `https://tu-app.app/CODIGO` con 9 caracteres. El navegador calcula su hash y usa `POST /api/gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /api/gifts` exige ese mismo hash público.
 - **Privado:** se usa para editar o ver los regalos. El navegador calcula su hash y usa `POST /api/unlock`; solo si coincide con el hash almacenado recibe las claves envueltas. Después firma un challenge para obtener la sesión de propietario.
 - Ambos códigos se generan al crear el árbol. Se almacenan cifrados con una clave AES independiente y como hashes SHA-256; nunca se guardan en texto claro. El enlace público no contiene `treeKey` ni la configuración del árbol.
 - Las respuestas públicas no incluyen las claves privadas, los códigos privados ni sus hashes. La actualización y el listado de regalos siguen requiriendo la sesión de propietario.

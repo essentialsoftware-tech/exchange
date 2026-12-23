@@ -40,38 +40,49 @@
     }
 
     function formatAccessCode(normalized) {
-        return normalized.match(/.{4}/g).join('-');
+        return normalized.length === 24 ? normalized.match(/.{4}/g).join('-') : normalized;
     }
 
-    function generateAccessCode() {
-        const bytes = randomBytes(15);
+    function generateAccessCode(length = 24) {
+        const bytes = randomBytes(Math.ceil(length * 5 / 8));
         let output = '';
         let buffer = 0;
         let bits = 0;
         for (const byte of bytes) {
             buffer = (buffer << 8) | byte;
             bits += 8;
-            while (bits >= 5) {
+            while (bits >= 5 && output.length < length) {
                 bits -= 5;
                 output += accessAlphabet[(buffer >> bits) & 31];
                 buffer &= (1 << bits) - 1;
             }
         }
-        return formatAccessCode(output);
+        return formatAccessCode(output.slice(0, length));
     }
 
-    function normalizeAccessCode(accessCode) {
+    function generatePublicAccessCode() {
+        return generateAccessCode(9);
+    }
+
+    function generatePrivateAccessCode() {
+        return generateAccessCode(24);
+    }
+
+    function normalizeAccessCode(accessCode, kind) {
         const normalized = String(accessCode || '').replace(/[\s-]/g, '').toUpperCase();
-        if (normalized.length !== 24 || ![...normalized].every((character) => accessAlphabet.includes(character))) {
+        const validLength = kind === 'private'
+            ? normalized.length === 24
+            : normalized.length === 9 || normalized.length === 24;
+        if (!validLength || ![...normalized].every((character) => accessAlphabet.includes(character))) {
             throw new Error('Invalid access code');
         }
         return normalized;
     }
 
-    async function hashAccessCode(accessCode) {
+    async function hashAccessCode(accessCode, kind) {
         const digest = await cryptoProvider().subtle.digest(
             'SHA-256',
-            encoder.encode(normalizeAccessCode(accessCode))
+            encoder.encode(normalizeAccessCode(accessCode, kind))
         );
         return bytesToBase64Url(digest);
     }
@@ -316,10 +327,10 @@
 
     async function createSecureTree(payload) {
         const material = await generateOwnerMaterial();
-        const publicAccessCode = generateAccessCode();
-        let privateAccessCode = generateAccessCode();
+        const publicAccessCode = generatePublicAccessCode();
+        let privateAccessCode = generatePrivateAccessCode();
         while (privateAccessCode === publicAccessCode) {
-            privateAccessCode = generateAccessCode();
+            privateAccessCode = generatePrivateAccessCode();
         }
         const encryptedTree = await encryptTreePayload({
             ...payload,
@@ -327,8 +338,8 @@
             publicEcdsaKey: material.publicEcdsaKey
         }, material.treeKey);
         const [publicAccessCodeHash, privateAccessCodeHash, publicEncrypted, privateEncrypted, wrapped, wrappedTree] = await Promise.all([
-            hashAccessCode(publicAccessCode),
-            hashAccessCode(privateAccessCode),
+            hashAccessCode(publicAccessCode, 'public'),
+            hashAccessCode(privateAccessCode, 'private'),
             encryptAccessCode(publicAccessCode, material.accessCodeKey, 'public'),
             encryptAccessCode(privateAccessCode, material.accessCodeKey, 'private'),
             wrapOwnerKeys({
@@ -429,6 +440,8 @@
 
     root.ExchangeCrypto = {
         generateAccessCode,
+        generatePublicAccessCode,
+        generatePrivateAccessCode,
         normalizeAccessCode,
         formatAccessCode,
         hashAccessCode,
