@@ -66,16 +66,19 @@ function validAccessCodeHash(value) {
     return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 }
 
-function normalizeAccessCode(accessCode) {
+function normalizeAccessCode(accessCode, kind) {
     const normalized = String(accessCode || '').replace(/[\s-]/g, '').toUpperCase();
-    if (normalized.length !== 24 || ![...normalized].every((character) => accessAlphabet.includes(character))) {
+    const validLength = kind === 'private'
+        ? normalized.length === 24
+        : normalized.length === 9 || normalized.length === 24;
+    if (!validLength || ![...normalized].every((character) => accessAlphabet.includes(character))) {
         throw new Error('Invalid access code');
     }
     return normalized;
 }
 
-async function hashAccessCode(accessCode) {
-    const digest = await crypto.subtle.digest('SHA-256', encoder.encode(normalizeAccessCode(accessCode)));
+async function hashAccessCode(accessCode, kind) {
+    const digest = await crypto.subtle.digest('SHA-256', encoder.encode(normalizeAccessCode(accessCode, kind)));
     return encodeBase64Url(digest);
 }
 
@@ -99,7 +102,7 @@ async function requestedAccessCodeHash(body, kind) {
         : ['privateCode', 'privateAccessCode', 'code', 'accessCode'];
     for (const key of codeKeys) {
         if (typeof body[key] === 'string' && body[key]) {
-            return hashAccessCode(body[key]);
+            return hashAccessCode(body[key], kind);
         }
     }
     throw new Error('Missing access code');

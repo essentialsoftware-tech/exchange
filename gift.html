@@ -54,10 +54,19 @@
                     <div class="form-group gift-code-entry">
                         <label for="giftAccessCode">Enlace público del árbol</label>
                         <div class="gift-code-row">
-                            <input id="giftAccessCode" type="text" maxlength="2048" placeholder="https://tu-app.app/XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+                            <input id="giftAccessCode" type="text" maxlength="2048" placeholder="https://tu-app.app/ABCDEFGHJ" autocomplete="off" spellcheck="false">
                             <button class="btn btn-secondary" id="loadGiftTreeBtn" type="button">Abrir árbol</button>
                         </div>
                         <p class="gift-code-help">Pega el enlace que compartió el propietario; también puedes introducir su código público.</p>
+                    </div>
+
+                    <div class="form-group gift-owner-access">
+                        <label for="giftPrivateCode">¿Eres el propietario? Código privado</label>
+                        <div class="gift-code-row">
+                            <input id="giftPrivateCode" type="password" maxlength="29" placeholder="Código privado" autocomplete="off">
+                            <button class="btn btn-secondary" id="giftOwnerAccessBtn" type="button">Acceder como propietario</button>
+                        </div>
+                        <p class="gift-code-help">Introduce tu código privado para editar el árbol y ver sus regalos.</p>
                     </div>
 
                     <form class="gift-form" id="giftForm">
