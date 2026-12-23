@@ -2,7 +2,7 @@
 
 Aplicación web para crear árboles de Navidad digitales en 3D, personalizarlos, compartirlos y dejar regalos con mensajes.
 
-Incluye un **demo local sin backend** y una integración con **Vercel** (Vercel Postgres + Serverless Functions) para persistir árboles y regalos con cifrado de extremo a extremo.
+Incluye un **demo local explícito sin backend** y una integración con **Vercel** (Vercel Postgres + Serverless Functions) para persistir árboles, regalos y códigos con cifrado de extremo a extremo. El flujo normal siempre usa la API; los errores del servidor se muestran sin fallback silencioso a `localStorage`.
 
 ## Páginas
 
@@ -10,14 +10,15 @@ Incluye un **demo local sin backend** y una integración con **Vercel** (Vercel 
 - **`create.html`**: editor visual del árbol, guardado seguro, acceso de propietario y apertura de regalos.
 - **`gift.html`**: formulario para dejar un mensaje bajo un árbol.
 
-## Demo local
+## Demo local explícito
 
+- Solo se activa abriendo `gift.html?demo=local&tree=NOMBRE` (o un enlace local antiguo que incluya `tree`). No se activa como fallback cuando falla la API.
 - No necesita base de datos ni configuración.
 - El árbol se renderiza en 3D con Three.js y tiene fallback SVG si la biblioteca no está disponible.
-- El demo local conserva el enlace con la configuración del árbol porque no tiene backend; el modo seguro comparte un enlace público con la estructura `/CODIGO`.
-- Los regalos del demo se guardan en `localStorage` del navegador que los crea.
+- El demo local conserva la configuración mediante parámetros de la URL; el modo seguro comparte un enlace público con la estructura `/CODIGO`.
+- Los regalos del demo se guardan en `localStorage` del navegador que los crea, únicamente porque el usuario abrió expresamente el demo local.
 - Los regalos locales no se envían a un servidor ni están disponibles en otros dispositivos.
-- Los regalos pueden dejarse en cualquier fecha, pero sus mensajes solo se abren durante el 25 de diciembre y el 6 de enero, desde las 00:00 UTC de cada día.
+- El formulario normal sin código público ni `demo=local` muestra un error y no escribe regalos en el navegador.
 
 ## Modo seguro con E2EE (Vercel)
 
@@ -43,22 +44,16 @@ Para configurar el proyecto en Vercel, sigue la sección [Despliegue en Vercel](
 - Tres tipos de árbol, ocho colores, ornamentos, luces, remates, fondos y nieve.
 - Diseño responsive para escritorio, tablet y móvil.
 - Navegación consistente, enlace de salto, foco visible para teclado, estados `aria-pressed` y grupos etiquetados.
-- Contador local de regalos en el editor.
+- Persistencia de árboles, regalos y códigos en Vercel Postgres en el modo seguro.
 - Animaciones que se reducen con `prefers-reduced-motion`.
 
-## Cómo usar la demo
+## Cómo usar la app
 
-1. Ejecuta un servidor local:
-
-   ```bash
-   python3 -m http.server 8000
-   ```
-
-2. Abre [http://localhost:8000](http://localhost:8000).
-3. Ve a **Crear** y personaliza tu árbol.
-4. Pulsa **Ver URL con código público** para generar o recuperar el enlace público, o **Ver código privado** para mostrarlo después de verificar al propietario.
-5. Abre el enlace público con la estructura `/CODIGO`, o introduce el código público en el campo **Enlace público del árbol**, y escribe tu nombre y mensaje.
-6. Para editar el árbol o ver sus regalos, pulsa **Acceder como propietario** en el enlace público e introduce el código privado; también puedes usar **Mi árbol → Ver código privado** después de verificar al propietario.
+1. Configura Vercel Postgres y ejecuta `vercel dev` (consulta [Despliegue en Vercel](#despliegue-en-vercel)).
+2. Abre `create.html`, personaliza tu árbol y pulsa **Ver URL con código público** para guardarlo en la API y generar el enlace público, o **Ver código privado** para mostrarlo después de verificar al propietario.
+3. Abre el enlace público con la estructura `/CODIGO`, o introduce el código público en el campo **Enlace público del árbol**, y escribe tu nombre y mensaje.
+4. Para editar el árbol o ver sus regalos, pulsa **Acceder como propietario** en el enlace público e introduce el código privado; también puedes usar **Mi árbol → Ver código privado** después de verificar al propietario.
+5. Para probar el demo sin backend, abre expresamente `gift.html?demo=local&tree=Lucia` desde un servidor local. Este modo no guarda datos en la API.
 
 ## Estructura del proyecto
 
@@ -77,7 +72,7 @@ js/crypto.js                       Cifrado E2EE en el navegador
 js/gift-date.js                    Fecha de apertura de los regalos
 js/api.js                          Cliente de la API de Vercel
 js/access-code.js                  Generación y lectura de enlaces públicos /CODIGO
-js/gift.js                         Regalos locales y cifrados
+js/gift.js                         Regalos locales explícitos y cifrados
 vercel.json                        Rewrite de enlaces públicos /CODIGO
 api/index.js                       Handler compartido y lógica de dominio
 api/trees.js                       POST /api/trees
@@ -115,7 +110,7 @@ package.json                       Dependencias (@vercel/postgres)
 - Vercel Postgres (Neon) para persistencia
 - Vercel Serverless Functions (Node.js) para la API
 - Google Fonts: Fraunces y Nunito Sans
-- `localStorage` para el demo local
+- `localStorage` únicamente para el demo local explícito; el modo seguro no lo usa como fallback
 
 ## Despliegue en Vercel
 
@@ -212,11 +207,14 @@ npm test
 node --test tests/*.test.mjs
 ```
 
-Sirve la app y revisa los flujos en escritorio y móvil:
+Para revisar el demo local explícito en escritorio y móvil:
 
 ```bash
 python3 -m http.server 8000
+# Abre http://localhost:8000/gift.html?demo=local&tree=Lucia
 ```
+
+El editor y la compartición de árboles en la nube requieren `vercel dev` con Postgres configurado.
 
 ## Licencia
 
