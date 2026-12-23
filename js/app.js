@@ -517,7 +517,7 @@ function ensureSecureModules() {
     }
 }
 
-async function createSecureSession() {
+async function createSecureSession({ showRecovery = true } = {}) {
     ensureSecureModules();
     const created = await globalThis.ExchangeCrypto.createSecureTree(getTreePayload());
     const result = await globalThis.ExchangeApi.createTree(created.record);
@@ -541,7 +541,9 @@ async function createSecureSession() {
         sessionStorage.setItem('abeto-last-tree', created.id);
     } catch (error) {
     }
-    showOwnerRecovery(created.publicAccessCode, created.privateAccessCode);
+    if (showRecovery) {
+        showOwnerRecovery(created.publicAccessCode, created.privateAccessCode);
+    }
     return secureSession;
 }
 
@@ -789,7 +791,7 @@ async function presentShareUrl(shareUrl) {
     await copyTreeLink('Enlace público copiado. ¡Comparte tu árbol!', shareUrl);
 }
 
-async function shareTree() {
+async function shareTree({ showUrl = false, showPrivate = false } = {}) {
     let shareUrl;
     const storedTreeId = secureSession ? null : getStoredTreeId();
     const hadSecureTree = Boolean(secureSession || storedTreeId);
@@ -801,7 +803,7 @@ async function shareTree() {
             }
             await updateSecureTree();
         } else if (!secureSession) {
-            await createSecureSession();
+            await createSecureSession({ showRecovery: !showUrl && !showPrivate });
         } else {
             await updateSecureTree();
         }
@@ -821,6 +823,23 @@ async function shareTree() {
         }
         showToast('No se pudo guardar en el servidor; se usará el modo local', 'error');
         shareUrl = getLocalGiftUrl().toString();
+    }
+    if (showPrivate) {
+        await showPrivateAccessCode();
+        return;
+    }
+    if (showUrl) {
+        showDialog('URL pública del árbol', (card) => {
+            appendAccessCodeField(
+                card,
+                'URL pública para compartir',
+                shareUrl,
+                'Abre este enlace para dejar un regalo en la nube.',
+                'Copiar URL',
+                'URL copiada'
+            );
+        });
+        return;
     }
     await presentShareUrl(shareUrl);
 }
@@ -869,10 +888,10 @@ function init() {
 
     document.getElementById('randomizeBtn')?.addEventListener('click', randomizeTree);
     document.getElementById('resetBtn')?.addEventListener('click', resetTree);
-    document.getElementById('downloadBtn')?.addEventListener('click', shareTree);
+    document.getElementById('publicUrlBtn')?.addEventListener('click', () => shareTree({ showUrl: true }));
     document.getElementById('accessBtn')?.addEventListener('click', (event) => {
         event.currentTarget.closest('details')?.removeAttribute('open');
-        showPrivateAccessCode();
+        shareTree({ showPrivate: true });
     });
     document.getElementById('openGiftsBtn')?.addEventListener('click', (event) => {
         event.currentTarget.closest('details')?.removeAttribute('open');

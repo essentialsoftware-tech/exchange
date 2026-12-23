@@ -56,7 +56,7 @@ Para configurar el proyecto en Vercel, sigue la sección [Despliegue en Vercel](
 
 2. Abre [http://localhost:8000](http://localhost:8000).
 3. Ve a **Crear** y personaliza tu árbol.
-4. Pulsa **Guardar y compartir**. En el modo seguro se generarán el enlace público y el código privado; copia el enlace para compartir y guarda el privado.
+4. Pulsa **Ver URL con código público** para generar o recuperar el enlace público, o **Ver código privado** para mostrarlo después de verificar al propietario.
 5. Abre el enlace público con la estructura `/CODIGO`, o introduce el código público en el campo **Enlace público del árbol**, y escribe tu nombre y mensaje.
 6. Para editar el árbol o ver sus regalos, pulsa **Acceder como propietario** en el enlace público e introduce el código privado; también puedes usar **Mi árbol → Ver código privado** después de verificar al propietario.
 

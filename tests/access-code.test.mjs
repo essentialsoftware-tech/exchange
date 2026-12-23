@@ -50,10 +50,12 @@ test('invalid access code input is rejected', () => {
     assert.throws(() => getPublicTreeUrl('invalid', 'https://exchange.test/'), /Invalid access code/);
 });
 
-test('create page exposes a private-code owner menu', () => {
+test('create page exposes public URL and private-code actions', () => {
     const html = readFileSync(new URL('../create.html', import.meta.url), 'utf8');
     assert.match(html, /<details class="owner-menu site-owner-menu">/);
+    assert.match(html, /id="publicUrlBtn"[^>]*>Ver URL con código público<\/button>/);
     assert.match(html, /id="accessBtn"[^>]*>Ver código privado<\/button>/);
+    assert.doesNotMatch(html, /downloadBtn|Guardar y compartir/);
 });
 
 test('gift page offers owner access without exposing the private code', () => {
