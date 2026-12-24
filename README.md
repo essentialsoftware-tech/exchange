@@ -27,6 +27,7 @@ La integración está preparada en `api/` y `migrations/` y requiere un proyecto
 - Al crear un árbol, el navegador genera un **código público de 9 caracteres** y un **código privado de 24 caracteres** independientes, además de las claves de cifrado. Los enlaces antiguos con códigos de 24 caracteres siguen siendo válidos.
 - El código público se comparte como un enlace con la estructura `https://tu-app.app/CODIGO` de 9 caracteres, sin incluir la configuración ni la clave del árbol en la URL. Permite cargar el árbol cifrado y añadir regalos en la nube; los enlaces antiguos con `gift.html?code=...` también siguen funcionando.
 - El código privado se muestra desde el menú **Mi árbol → Ver código privado** después de verificar al propietario. Desde la página pública puedes pulsar **Acceder como propietario** e introducirlo para abrir el editor con control completo; no se incluye en el enlace público.
+- El último árbol guardado se recuerda en el navegador mediante cookies limitadas a `create.html`. Al abrir esa página, la app comprueba que el código público y el privado coincidan antes de restaurar el editor; el acceso explícito desde `gift.html` tiene prioridad.
 - Los códigos se cifran con una clave AES separada y se guardan también como hashes SHA-256. El servidor comprueba los hashes; el código privado no se envía en texto claro al resolver el acceso de propietario.
 - Las claves privadas del propietario se envuelven con el código privado. El código público solo puede desenvolver la clave necesaria para cifrar regalos, no las claves privadas ni los regalos.
 - Los regalos se cifran para la clave pública del propietario. Crear un regalo exige el hash del código público; actualizar el árbol o listar regalos exige una sesión obtenida con el código privado.
@@ -73,6 +74,7 @@ js/crypto.js                       Cifrado E2EE en el navegador
 js/gift-date.js                    Fecha de apertura de los regalos
 js/api.js                          Cliente de la API de Vercel
 js/access-code.js                  Generación y lectura de enlaces públicos /CODIGO
+js/owner-cookies.js                Recuerdo del último árbol de propietario en el navegador
 js/gift.js                         Regalos locales explícitos y cifrados
 vercel.json                        Rewrite de enlaces públicos /CODIGO
 api/index.js                       Handler compartido y lógica de dominio
@@ -162,7 +164,7 @@ Vercel Postgres inyecta automáticamente `POSTGRES_URL` al crear la base de dato
 
 - **Público:** se comparte como `https://tu-app.app/CODIGO` con 9 caracteres. El navegador calcula su hash y usa `POST /api/gift-context` para recuperar solo el contexto cifrado necesario. Al enviar el regalo, `POST /api/gifts` exige ese mismo hash público.
 - **Privado:** se usa para editar o ver los regalos. El navegador calcula su hash y usa `POST /api/unlock`; solo si coincide con el hash almacenado recibe las claves envueltas. Después firma un challenge para obtener la sesión de propietario.
-- Ambos códigos se generan al crear el árbol. Se almacenan cifrados con una clave AES independiente y como hashes SHA-256; nunca se guardan en texto claro. El enlace público no contiene `treeKey` ni la configuración del árbol.
+- Ambos códigos se generan al crear el árbol. En el servidor se almacenan cifrados con una clave AES independiente y como hashes SHA-256. Las cookies de recuerdo guardan el par solo en el navegador para `create.html` y no se envían a la API; el enlace público no contiene `treeKey` ni la configuración del árbol.
 - Las respuestas públicas no incluyen las claves privadas, los códigos privados ni sus hashes. La actualización y el listado de regalos siguen requiriendo la sesión de propietario.
 
 Los árboles creados antes de la migration `002` no tienen códigos nuevos que se puedan recuperar del ciphertext existente; hay que crearlos de nuevo para usar este flujo.
@@ -170,7 +172,8 @@ Los árboles creados antes de la migration `002` no tienen códigos nuevos que s
 ## Seguridad
 
 - El acceso a la base de datos se realiza exclusivamente mediante la Serverless Function; no hay exposición directa de la base de datos.
-- Los árboles, las claves privadas, los códigos de acceso, los mensajes y el nombre del remitente se cifran en el navegador; los códigos también se guardan como hashes.
+- Las cookies de recuerdo no pueden ser `HttpOnly` porque se leen desde JavaScript; el código privado de esas cookies es legible por JavaScript del mismo origen. Se limitan a `create.html` y usan `Secure` en HTTPS y `SameSite=Strict`.
+- Los árboles, las claves privadas, los códigos de acceso, los mensajes y el nombre del remitente se cifran en el navegador; los códigos también se guardan como hashes en el servidor.
 - La creación y actualización de árboles requiere una firma ECDSA del propietario, y el desbloqueo inicial exige el código privado.
 - Los regalos solo se listan después de verificar un challenge del propietario, una sesión válida y ser el 25 de diciembre o el 6 de enero (00:00 UTC).
 - Los IDs públicos, timestamps y metadatos de la base de datos siguen siendo visibles. Antes de producción añade rate limiting, monitoring y una revisión de seguridad.
@@ -197,6 +200,7 @@ node --check js/crypto.js
 node --check js/gift-date.js
 node --check js/api.js
 node --check js/access-code.js
+node --check js/owner-cookies.js
 for file in api/*.js; do node --check "$file"; done
 ```
 
