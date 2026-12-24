@@ -48,6 +48,9 @@ class Mesh extends Object3D {
 }
 
 class Geometry {
+    constructor(type) {
+        this.type = type;
+    }
     dispose() {}
     center() { return this; }
 }
@@ -99,13 +102,19 @@ function makeThree() {
             constructor(value) { this.value = value; }
         },
         MeshStandardMaterial: Material,
-        CylinderGeometry: Geometry,
+        CylinderGeometry: class extends Geometry {
+            constructor() { super('cylinder'); }
+        },
         ConeGeometry: Geometry,
         SphereGeometry: Geometry,
         OctahedronGeometry: Geometry,
-        BoxGeometry: Geometry,
+        BoxGeometry: class extends Geometry {
+            constructor() { super('box'); }
+        },
         TorusGeometry: Geometry,
-        ExtrudeGeometry: Geometry,
+        ExtrudeGeometry: class extends Geometry {
+            constructor() { super('extrude'); }
+        },
         Shape: class {
             moveTo() {}
             lineTo() {}
@@ -150,7 +159,7 @@ function loadScene() {
                 return {
                     color: value.color || `color-${index}`,
                     ribbonColor: value.ribbonColor || 'ribbon',
-                    size: value.size || .77
+                    shape: value.shape || 'square'
                 };
             }
         }
@@ -162,7 +171,7 @@ function loadScene() {
 test('tree and gift models are rendered in the same Three.js scene', () => {
     const scene = loadScene();
     const container = makeContainer();
-    const gifts = [{ color: 'red', ribbonColor: 'gold', size: .77 }];
+    const gifts = [{ color: 'red', ribbonColor: 'gold', shape: 'heart' }];
 
     assert.strictEqual(scene.renderTree({ topper: 'none', ornamentType: 'none', lights: 'none' }, container, gifts, 3), true);
     assert.strictEqual(container.dataset.giftCount, '3');
@@ -213,11 +222,11 @@ test('counter uses singular and plural without deriving the total from known sty
 
     vm.runInContext('generateTree([], 0)', context);
     assert.strictEqual(counter.textContent, '0 regalos');
-    vm.runInContext('generateTree([{ color: "blue", ribbonColor: "gold", size: "large", senderName: "Mario", message: "Feliz Navidad" }], 1)', context);
+    vm.runInContext('generateTree([{ color: "blue", ribbonColor: "gold", shape: "heart", senderName: "Mario", message: "Feliz Navidad" }], 1)', context);
     assert.strictEqual(counter.textContent, '1 regalo');
     assert.strictEqual(calls.at(-1).gifts[0].senderName, undefined);
     assert.strictEqual(calls.at(-1).gifts[0].message, undefined);
-    assert.deepStrictEqual(Object.keys(calls.at(-1).gifts[0]).sort(), ['color', 'ribbonColor', 'size']);
+    assert.deepStrictEqual(Object.keys(calls.at(-1).gifts[0]).sort(), ['color', 'ribbonColor', 'shape']);
     vm.runInContext('generateTree([], 4)', context);
     assert.strictEqual(counter.textContent, '4 regalos');
     assert.strictEqual(calls.at(-1).count, 4);
@@ -234,4 +243,20 @@ test('gift count is capped visually without losing the aggregate total', () => {
     const root = renderer.scene.children.find((child) => child instanceof Object3D && child.children.length);
     const giftGroups = root.children.filter((child) => child instanceof Object3D && child.children.length === 5);
     assert.strictEqual(giftGroups.length, 6);
+});
+
+test('gift shapes use box, cylinder and extruded heart geometries', () => {
+    const scene = loadScene();
+    const container = makeContainer();
+    const gifts = ['square', 'cylinder', 'heart'].map((shape) => ({
+        color: 'red',
+        ribbonColor: 'gold',
+        shape
+    }));
+
+    assert.strictEqual(scene.renderTree({}, container, gifts, 3), true);
+    const renderer = Renderer.instances.at(-1);
+    const root = renderer.scene.children.find((child) => child instanceof Object3D && child.children.length);
+    const giftGroups = root.children.filter((child) => child instanceof Object3D && child.children.length === 5);
+    assert.deepStrictEqual(giftGroups.map((group) => group.children[0].geometry.type), ['box', 'cylinder', 'extrude']);
 });

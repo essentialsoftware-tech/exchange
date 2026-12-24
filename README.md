@@ -41,7 +41,7 @@ Para configurar el proyecto en Vercel, sigue la sección [Despliegue en Vercel](
 - Sistema visual cálido y editorial, con superficies de papel, tokens tonales y motion suave.
 - Tipografía **Fraunces** para los títulos y **Nunito Sans** para el texto, con una paleta de crema, terracota y salvia.
 - Modelo 3D interactivo que combina el árbol y las cajas de regalo, con rotación arrastrable, adaptación a la pantalla y contador de regalos.
-- Personalización de cada regalo con color de caja, color de lazo y tamaño; el estilo se cifra junto con el mensaje en el modo seguro.
+- Personalización de cada regalo con color de caja, color de lazo y forma; el estilo se cifra junto con el mensaje en el modo seguro.
 - Tres tipos de árbol, ocho colores, ornamentos, luces, remates, fondos y nieve.
 - Diseño responsive para escritorio, tablet y móvil.
 - Navegación consistente, enlace de salto, foco visible para teclado, estados `aria-pressed` y grupos etiquetados.
@@ -68,7 +68,7 @@ css/material-expressive.css        Tokens y componentes base
 css/cozy.css                       Tema visual cálido y editorial
 js/app.js                          Renderizado, controles y sesión segura
 js/scene3d.js                      Escenas 3D de árbol y regalos
-js/gift-style.js                   Opciones de color, lazo y tamaño de los regalos
+js/gift-style.js                   Opciones de color, lazo y forma de los regalos
 js/crypto.js                       Cifrado E2EE en el navegador
 js/gift-date.js                    Fecha de apertura de los regalos
 js/api.js                          Cliente de la API de Vercel

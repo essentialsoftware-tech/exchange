@@ -27,7 +27,7 @@ function makeGiftForm(search, overrides = {}) {
         giftMessage: makeElement('Feliz Navidad'),
         giftColor: makeElement('blue'),
         giftRibbon: makeElement('red'),
-        giftSize: makeElement('large'),
+        giftShape: makeElement('heart'),
         messageCount: makeElement(),
         giftConfirmation: makeElement(),
         giftTreeName: makeElement()
@@ -67,7 +67,16 @@ function makeGiftForm(search, overrides = {}) {
     return { elements, storage, renderCalls };
 }
 
-test('explicit local demo stores the selected color, ribbon and size', async () => {
+test('gift form offers shapes instead of gift sizes', () => {
+    const html = readFileSync(new URL('../gift.html', import.meta.url), 'utf8');
+    assert.match(html, /<label for="giftShape">Forma<\/label>/);
+    assert.match(html, /<option value="square" selected>Cuadrado<\/option>/);
+    assert.match(html, /<option value="cylinder">Cilíndrico<\/option>/);
+    assert.match(html, /<option value="heart">Corazón<\/option>/);
+    assert.doesNotMatch(html, /giftSize|name="size"/);
+});
+
+test('explicit local demo stores the selected color, ribbon and shape', async () => {
     const { elements, storage } = makeGiftForm('?tree=Lucia&demo=local');
 
     await elements.giftForm.listeners.submit({ preventDefault() {} });
@@ -76,7 +85,7 @@ test('explicit local demo stores the selected color, ribbon and size', async () 
     assert.strictEqual(gifts.length, 1);
     assert.strictEqual(gifts[0].color, 'blue');
     assert.strictEqual(gifts[0].ribbonColor, 'red');
-    assert.strictEqual(gifts[0].size, 'large');
+    assert.strictEqual(gifts[0].shape, 'heart');
 });
 
 test('local demo renders gifts in the tree scene and updates the aggregate count', async () => {
@@ -141,7 +150,7 @@ test('secure gift rendering uses server count and never exposes gift plaintext',
     const lastRender = renderCalls.at(-1);
     assert.strictEqual(lastRender.count, 5);
     assert.strictEqual(lastRender.gifts.length, 1);
-    assert.deepStrictEqual(Object.keys(lastRender.gifts[0]).sort(), ['color', 'ribbonColor', 'size']);
+    assert.deepStrictEqual(Object.keys(lastRender.gifts[0]).sort(), ['color', 'ribbonColor', 'shape']);
     assert.strictEqual(storage.size, 0);
 });
 

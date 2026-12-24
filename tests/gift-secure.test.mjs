@@ -39,7 +39,7 @@ test('secure gift form shares only the public code and sends its hash', async ()
         giftMessage: makeElement('Feliz Navidad'),
         giftColor: makeElement('blue'),
         giftRibbon: makeElement('red'),
-        giftSize: makeElement('large'),
+        giftShape: makeElement('heart'),
         messageCount: makeElement(),
         giftConfirmation: makeElement(),
         giftTreeName: makeElement(),
@@ -134,5 +134,6 @@ test('secure gift form shares only the public code and sends its hash', async ()
     const decrypted = await cryptoApi.decryptGift(calls[1].record, created.ecdhPrivateKey);
     assert.strictEqual(decrypted.senderName, 'Mario');
     assert.strictEqual(decrypted.message, 'Feliz Navidad');
+    assert.strictEqual(decrypted.shape, 'heart');
     assert.strictEqual(storage.size, 0);
 });

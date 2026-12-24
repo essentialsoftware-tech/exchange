@@ -28,6 +28,43 @@
         return mesh;
     }
 
+    function createHeartGeometry(size) {
+        const shape = new THREE.Shape();
+        const segments = 64;
+        for (let index = 0; index <= segments; index += 1) {
+            const angle = index / segments * Math.PI * 2;
+            const x = 16 * Math.pow(Math.sin(angle), 3);
+            const y = 13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle);
+            const pointX = x * size / 32;
+            const pointY = y * size / 32;
+            if (index === 0) {
+                shape.moveTo(pointX, pointY);
+            } else {
+                shape.lineTo(pointX, pointY);
+            }
+        }
+        shape.closePath();
+        const geometry = new THREE.ExtrudeGeometry(shape, {
+            depth: size * .28,
+            bevelEnabled: true,
+            bevelSize: size * .025,
+            bevelThickness: size * .025,
+            bevelSegments: 2
+        });
+        geometry.center();
+        return geometry;
+    }
+
+    function createGiftGeometry(shape, size) {
+        if (shape === 'cylinder' || shape === 'cylindrical') {
+            return new THREE.CylinderGeometry(size * .46, size * .46, size, 32);
+        }
+        if (shape === 'heart') {
+            return createHeartGeometry(size);
+        }
+        return new THREE.BoxGeometry(size, size, size);
+    }
+
     function disposeObject(object) {
         object.traverse((child) => {
             if (child.geometry) {
@@ -323,30 +360,36 @@
         const style = root.ExchangeGiftStyle?.resolve?.(config || {}, index) || {
             color: palette[index % palette.length],
             ribbonColor: index % 2 === 0 ? '#ffdf9b' : '#f8f9f4',
-            size: .65 + (index % 3) * .12
+            shape: ['square', 'cylinder', 'heart'][index % 3]
         };
-        const { color, ribbonColor, size } = style;
+        const { color, ribbonColor, shape = 'square' } = style;
+        const size = .77;
         const gift = new THREE.Group();
         const row = Math.floor(index / 3);
         gift.position.set((index % 3 - 1) * 1.05, -2.05 + size / 2, 1.25 + row * .65);
         gift.rotation.y = index * .35;
         group.add(gift);
 
-        addMesh(gift, new THREE.BoxGeometry(size, size, size), makeMaterial(color, { roughness: .55 }));
-        addMesh(gift, new THREE.BoxGeometry(size * .18, size * 1.02, size * 1.02), makeMaterial(ribbonColor, { roughness: .4 }));
-        addMesh(gift, new THREE.BoxGeometry(size * 1.02, size * .18, size * 1.02), makeMaterial(ribbonColor, { roughness: .4 }));
+        const isHeart = shape === 'heart';
+        const ribbonHeight = isHeart ? size * .65 : size * 1.02;
+        const ribbonWidth = isHeart ? size * .75 : size * 1.02;
+        const ribbonDepth = isHeart ? size * .3 : size * 1.02;
+        const bowY = (isHeart ? size * .32 : size / 2) + .1;
+        addMesh(gift, createGiftGeometry(shape, size), makeMaterial(color, { roughness: .55 }));
+        addMesh(gift, new THREE.BoxGeometry(size * .18, ribbonHeight, ribbonDepth), makeMaterial(ribbonColor, { roughness: .4 }));
+        addMesh(gift, new THREE.BoxGeometry(ribbonWidth, size * .18, ribbonDepth), makeMaterial(ribbonColor, { roughness: .4 }));
         addMesh(
             gift,
             new THREE.TorusGeometry(size * .18, size * .045, 8, 16),
             makeMaterial(ribbonColor, { metalness: .2 }),
-            [-size * .12, size / 2 + .1, 0],
+            [-size * .12, bowY, 0],
             [Math.PI / 2, 0, .5]
         );
         addMesh(
             gift,
             new THREE.TorusGeometry(size * .18, size * .045, 8, 16),
             makeMaterial(ribbonColor, { metalness: .2 }),
-            [size * .12, size / 2 + .1, 0],
+            [size * .12, bowY, 0],
             [Math.PI / 2, 0, -.5]
         );
     }

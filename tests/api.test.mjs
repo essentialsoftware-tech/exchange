@@ -205,7 +205,7 @@ test('Vercel API separates public gifting and private owner access', async () =>
     }));
 
     const gift = await cryptoApi.encryptGift(
-        { senderName: 'Mario', message: 'Feliz Navidad', color: 'blue', ribbonColor: 'red', size: 'large' },
+        { senderName: 'Mario', message: 'Feliz Navidad', color: 'blue', ribbonColor: 'red', shape: 'heart' },
         publicContextResponse.data.publicEcdhKey
     );
     const giftResponse = await call('/gifts', 'POST', {
@@ -255,7 +255,7 @@ test('Vercel API separates public gifting and private owner access', async () =>
     assert.strictEqual(decryptedGift.message, 'Feliz Navidad');
     assert.strictEqual(decryptedGift.color, 'blue');
     assert.strictEqual(decryptedGift.ribbonColor, 'red');
-    assert.strictEqual(decryptedGift.size, 'large');
+    assert.strictEqual(decryptedGift.shape, 'heart');
 
     const challengeResponse = await call(`/trees/${created.id}/challenge`, 'POST', {});
     assert.strictEqual(challengeResponse.status, 201);

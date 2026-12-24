@@ -411,7 +411,7 @@ body {
     min-width: 0;
 }
 
-.gift-size-option {
+.gift-shape-option {
     grid-column: 1 / -1;
 }
 
@@ -690,7 +690,7 @@ body {
         grid-template-columns: 1fr;
     }
 
-    .gift-size-option {
+    .gift-shape-option {
         grid-column: auto;
     }
 }
