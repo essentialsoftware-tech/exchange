@@ -55,6 +55,7 @@ test('create page exposes public URL and private-code actions', () => {
     assert.match(html, /<details class="owner-menu site-owner-menu">/);
     assert.match(html, /id="publicUrlBtn"[^>]*>Ver URL con código público<\/button>/);
     assert.match(html, /id="accessBtn"[^>]*>Ver código privado<\/button>/);
+    assert.match(html, /js\/owner-cookies\.js/);
     assert.doesNotMatch(html, /downloadBtn|Guardar y compartir/);
 });
 

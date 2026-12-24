@@ -535,6 +535,7 @@ async function createSecureSession({ showRecovery = true } = {}) {
         sessionStorage.setItem('abeto-last-tree', created.id);
     } catch (error) {
     }
+    globalThis.ExchangeOwnerCookies?.saveOwnerTree(created.publicAccessCode, created.privateAccessCode);
     if (showRecovery) {
         showOwnerRecovery(created.publicAccessCode, created.privateAccessCode);
     }
@@ -553,7 +554,7 @@ async function updateSecureTree() {
     });
 }
 
-async function unlockOwnerTree(providedAccessCode) {
+async function unlockOwnerTree(providedAccessCode, { expectedPublicCode = null } = {}) {
     ensureSecureModules();
     const accessCode = providedAccessCode || window.prompt('Introduce tu código privado de acceso');
     if (!accessCode) {
@@ -570,6 +571,17 @@ async function unlockOwnerTree(providedAccessCode) {
             purpose: 'public'
         })
         : null;
+    if (expectedPublicCode) {
+        const expected = globalThis.ExchangeCrypto.normalizeAccessCode(expectedPublicCode, 'public');
+        const actual = publicAccessCode
+            ? globalThis.ExchangeCrypto.normalizeAccessCode(publicAccessCode, 'public')
+            : '';
+        if (actual !== expected) {
+            const mismatch = new Error('Owner access codes do not match');
+            mismatch.code = 'OWNER_CODE_MISMATCH';
+            throw mismatch;
+        }
+    }
     const challenge = await globalThis.ExchangeApi.createChallenge(record.id);
     const signature = await globalThis.ExchangeCrypto.signChallenge(keys.ecdsaPrivateKey, challenge.nonce);
     const session = await globalThis.ExchangeApi.verifyChallenge(record.id, {
@@ -599,27 +611,40 @@ async function unlockOwnerTree(providedAccessCode) {
         sessionStorage.setItem('abeto-last-tree', record.id);
     } catch (error) {
     }
+    globalThis.ExchangeOwnerCookies?.saveOwnerTree(publicAccessCode, accessCode);
     showToast('Acceso de propietario verificado', 'success');
     return secureSession;
 }
 
 async function restoreOwnerSession() {
     let accessCode = null;
+    let expectedPublicCode = null;
     try {
         accessCode = sessionStorage.getItem('abeto-owner-code');
     } catch (error) {
-        return;
+        accessCode = null;
+    }
+    if (accessCode) {
+        try {
+            sessionStorage.removeItem('abeto-owner-code');
+        } catch (error) {
+        }
+    } else if (globalThis.ExchangeOwnerCookies) {
+        const savedTree = globalThis.ExchangeOwnerCookies.readOwnerTree();
+        if (savedTree) {
+            accessCode = savedTree.privateAccessCode;
+            expectedPublicCode = savedTree.publicAccessCode;
+        }
     }
     if (!accessCode) {
         return;
     }
     try {
-        sessionStorage.removeItem('abeto-owner-code');
+        await unlockOwnerTree(accessCode, { expectedPublicCode });
     } catch (error) {
-    }
-    try {
-        await unlockOwnerTree(accessCode);
-    } catch (error) {
+        if (expectedPublicCode && (error.code === 'OWNER_CODE_MISMATCH' || error.status === 401)) {
+            globalThis.ExchangeOwnerCookies?.clearOwnerTree();
+        }
         showToast(error.message || 'No se pudo verificar el código privado', 'error');
     }
 }
