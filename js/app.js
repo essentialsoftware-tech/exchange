@@ -212,7 +212,7 @@ function generateTree(gifts, giftCount) {
         treeGifts = gifts.map((gift) => gift && typeof gift === 'object' ? {
             color: gift.color,
             ribbonColor: gift.ribbonColor,
-            size: gift.size
+            shape: gift.shape || gift.size
         } : null);
         if (giftCount === undefined) {
             treeGiftCount = gifts.length;

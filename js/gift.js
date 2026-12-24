@@ -8,7 +8,7 @@
     const messageInput = document.getElementById('giftMessage');
     const colorInput = document.getElementById('giftColor');
     const ribbonInput = document.getElementById('giftRibbon');
-    const sizeInput = document.getElementById('giftSize');
+    const shapeInput = document.getElementById('giftShape');
     const messageCount = document.getElementById('messageCount');
     const confirmation = document.getElementById('giftConfirmation');
     const treeNameElement = document.getElementById('giftTreeName');
@@ -65,12 +65,12 @@
         const style = {
             color: colorInput?.value || 'red',
             ribbonColor: ribbonInput?.value || 'gold',
-            size: sizeInput?.value || 'medium'
+            shape: shapeInput?.value || 'square'
         };
         return globalThis.ExchangeGiftStyle?.normalize?.(style) || {
             color: 'red',
             ribbonColor: 'gold',
-            size: 'medium'
+            shape: 'square'
         };
     }
 

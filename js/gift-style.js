@@ -13,10 +13,15 @@
         red: '#b84c42',
         green: '#4f6f52'
     };
-    const sizes = {
-        small: .65,
-        medium: .77,
-        large: .89
+    const shapes = {
+        square: 'Cuadrado',
+        cylinder: 'Cilíndrico',
+        heart: 'Corazón'
+    };
+    const legacyShapes = {
+        small: 'square',
+        medium: 'square',
+        large: 'square'
     };
 
     function hasOwn(object, key) {
@@ -26,11 +31,14 @@
     function normalize(style = {}, index = 0) {
         const value = style && typeof style === 'object' ? style : {};
         const colorKeys = Object.keys(colors);
-        const sizeKeys = Object.keys(sizes);
+        const shapeKeys = Object.keys(shapes);
+        const requestedShape = hasOwn(shapes, value.shape)
+            ? value.shape
+            : (value.shape === 'cylindrical' ? 'cylinder' : legacyShapes[value.size]);
         return {
             color: hasOwn(colors, value.color) ? value.color : colorKeys[index % colorKeys.length],
             ribbonColor: hasOwn(ribbons, value.ribbonColor) ? value.ribbonColor : (index % 2 === 0 ? 'gold' : 'white'),
-            size: hasOwn(sizes, value.size) ? value.size : sizeKeys[index % sizeKeys.length]
+            shape: requestedShape || shapeKeys[index % shapeKeys.length]
         };
     }
 
@@ -39,14 +47,14 @@
         return {
             color: colors[normalized.color],
             ribbonColor: ribbons[normalized.ribbonColor],
-            size: sizes[normalized.size]
+            shape: normalized.shape
         };
     }
 
     root.ExchangeGiftStyle = {
         colors,
         ribbons,
-        sizes,
+        shapes,
         normalize,
         resolve
     };

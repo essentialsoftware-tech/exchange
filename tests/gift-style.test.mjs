@@ -8,16 +8,24 @@ require('../js/gift-style.js');
 const { normalize, resolve } = globalThis.ExchangeGiftStyle;
 
 test('gift styles preserve valid choices and sanitize unknown values', () => {
-    const style = { color: 'blue', ribbonColor: 'red', size: 'large' };
+    const style = { color: 'blue', ribbonColor: 'red', shape: 'heart' };
     assert.deepStrictEqual(normalize(style), style);
     assert.deepStrictEqual(resolve(style, 0), {
         color: '#4b8cce',
         ribbonColor: '#b84c42',
-        size: .89
+        shape: 'heart'
     });
-    assert.deepStrictEqual(normalize({ color: 'unknown', ribbonColor: 'unknown', size: 'unknown' }, 1), {
+    assert.deepStrictEqual(normalize({ color: 'unknown', ribbonColor: 'unknown', shape: 'unknown' }, 1), {
         color: 'green',
         ribbonColor: 'white',
-        size: 'medium'
+        shape: 'cylinder'
+    });
+});
+
+test('legacy gift sizes are rendered as square gifts', () => {
+    assert.deepStrictEqual(normalize({ size: 'large' }), {
+        color: 'red',
+        ribbonColor: 'gold',
+        shape: 'square'
     });
 });
